@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Skeleton } from "@/components/ui";
+import { CountUp, Skeleton } from "@/components/ui";
 import { api, qs } from "@/lib/api";
 import { fmt } from "@/lib/plan";
 import { cn } from "@/lib/cn";
@@ -10,16 +10,19 @@ import { useRouter } from "next/navigation";
 import Workload from "@/components/project/Workload";
 import type { WorkItem } from "@/lib/plan";
 import { HealthPill, LIGHT, type Insight, type Portfolio } from "./parts";
+import NeedsYou from "./NeedsYou";
 import PortfolioGantt from "./PortfolioGantt";
 import PortfolioKpis, { type Periods } from "./PortfolioKpis";
 import PortfolioEffort from "./PortfolioEffort";
 import KpiBoard from "./KpiBoard";
+import MilestoneTicker from "@/components/motion/MilestoneTicker";
+import { relative } from "@/lib/dates";
+import { STATE } from "@/lib/status-colors";
 
 type P = Insight & { products?: { id: string; name: string }[]; people?: { id: string; name: string }[] };
 type GroupBy = "customer" | "product" | "user";
 // grouping levels, lowest first: 1 customer / project, 2 product, 3 user (the top-most)
 const GROUPS: { key: GroupBy; label: string; level: number }[] = [{ key: "customer", label: "Customer / project", level: 1 }, { key: "product", label: "Product", level: 2 }, { key: "user", label: "User", level: 3 }];
-const STATE = { done: { c: "#3e7a5c", l: "Done" }, in_progress: { c: "#2f5a7a", l: "In progress" }, overdue: { c: "#a8403c", l: "Overdue" }, upcoming: { c: "#cfd3da", l: "Not started" } } as Record<string, { c: string; l: string }>;
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 /** A timeline that says something: start and go-live on the axis, each phase coloured by its state, milestones as diamonds, and where today sits. */
@@ -49,18 +52,18 @@ function ProjectCard({ p }: { p: P }) {
   const late = p.health.delayed;
   const m = p.milestones.next;
   return (
-    <Link href={`/projects/${p.project.id}`} className="wfx-enter group flex flex-col gap-3 rounded-card border-[1.5px] border-card-edge bg-surface p-4 shadow-card transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-raised">
+    <Link href={`/projects/${p.project.id}`} data-grow="" className="wfx-tilt wfx-enter group flex flex-col gap-3 rounded-card border-[1.5px] border-card-edge bg-surface p-4 shadow-card transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-raised">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0"><div className="truncate text-body font-semibold text-fg">{p.project.name}</div><div className="truncate text-xs text-fg-muted">{p.project.code}{p.project.customer ? ` · ${p.project.customer}` : ""}</div></div>
         <HealthPill light={p.health.light} title={p.health.reasons.join(" ")} />
       </div>
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-ctl bg-surface-2 px-2 py-1.5"><div className="text-lg font-semibold tabular text-fg">{pct === null ? "–" : `${pct}%`}</div><div className="text-[11px] text-fg-muted">Progress</div></div>
-        <div className={cn("rounded-ctl px-2 py-1.5", late ? "bg-danger-soft" : "bg-surface-2")}><div className={cn("text-lg font-semibold tabular", late ? "text-danger" : "text-fg")}>{late}</div><div className="text-[11px] text-fg-muted">Late</div></div>
+        <div className="rounded-ctl bg-surface-2 px-2 py-1.5"><div className="text-lg font-semibold tabular text-fg">{pct === null ? "–" : <CountUp value={`${pct}%`} />}</div><div className="text-[11px] text-fg-muted">Progress</div></div>
+        <div className={cn("rounded-ctl px-2 py-1.5", late ? "bg-danger-soft" : "bg-surface-2")}><div className={cn("text-lg font-semibold tabular", late ? "text-danger" : "text-fg")}><CountUp value={late} /></div><div className="text-[11px] text-fg-muted" title="Everything late: plan, trackers, gap specs, integrations, registers">Late items</div></div>
         <div className="rounded-ctl bg-surface-2 px-2 py-1.5"><div className="text-lg font-semibold tabular text-fg">{p.progress.done}/{p.progress.total}</div><div className="text-[11px] text-fg-muted">Tasks done</div></div>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-surface-2"><div className={cn("h-full rounded-full", p.health.light === "red" ? "bg-danger" : p.health.light === "amber" ? "bg-warning" : "bg-success")} style={{ width: `${pct ?? 0}%` }} /></div>
-      <div className="flex items-center gap-2 text-xs"><span className="size-2 rotate-45 bg-[var(--accent)]" aria-hidden="true" /><span className="text-fg-muted">Next milestone</span>{m ? <span className="min-w-0 flex-1 truncate font-medium text-fg" title={m.title}>{m.title} · {fmt(m.date)} <span className={m.days < 0 ? "text-danger" : "text-fg-muted"}>({m.days < 0 ? `${-m.days} d late` : `in ${m.days} d`})</span></span> : <span className="text-fg-subtle">none ahead</span>}</div>
+      <div className="flex items-center gap-2 text-xs"><span className="size-2 rotate-45 bg-[var(--accent)]" aria-hidden="true" /><span className="text-fg-muted">Next milestone</span>{m ? <span className="min-w-0 flex-1 truncate font-medium text-fg" title={m.title}>{m.title} · {fmt(m.date)} <span className={m.days < 0 ? "text-danger" : "text-fg-muted"}>({relative(m.days)})</span></span> : <span className="text-fg-subtle">none ahead</span>}</div>
       <Timeline p={p} />
     </Link>
   );
@@ -129,6 +132,8 @@ export default function HomeDashboard() {
 
   return (
     <div className="space-y-5">
+      <NeedsYou data={data} onProjects={(l) => { setTab("projects"); setView("projects"); setLight(l ?? ""); }} />
+      <MilestoneTicker projects={data.projects as P[]} />
       <div role="tablist" aria-label="Dashboard" className="inline-flex rounded-ctl border border-line bg-surface-2 p-1">
         {([["kpis", "KPIs"], ["projects", "Projects"], ["effort", "Effort"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-md px-5 py-1.5 text-small font-medium transition-colors", tab === k ? "bg-brand text-brand-on shadow-soft" : "text-fg-muted hover:text-fg")}>{l}</button>)}
       </div>
@@ -158,7 +163,7 @@ export default function HomeDashboard() {
         : view === "workload" ? (!work || work.key !== workKey ? <Skeleton className="h-64" /> : <div><p className="mb-2 text-small text-fg-muted">Open work of every person across the {shownIds.length} project{shownIds.length === 1 ? "" : "s"} shown, week by week. Click a cell for the tasks; each one says which project it belongs to.</p><Workload items={work.items} asOf={data.as_of} onOpen={(id) => router.push(`/projects/${work.where[id]}?tab=Plan&task=${id}`)} /></div>)
         : <>
       {groups.map((g) => (
-        <section key={g.key} aria-label={g.label}>
+        <section key={g.key} aria-label={g.label} className="wfx-reveal">
           <h2 className="mb-2 flex items-baseline gap-2 text-h4 font-semibold text-fg">{g.label}<span className="text-small font-normal text-fg-muted">{g.items.length} project{g.items.length === 1 ? "" : "s"}{g.late ? <> · <span className="text-danger">{g.late} late</span></> : ""}</span></h2>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{g.items.map((p) => <ProjectCard key={p.project.id} p={p} />)}</div>
         </section>

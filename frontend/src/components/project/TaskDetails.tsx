@@ -12,6 +12,7 @@ import CloseTaskDialog from "./CloseTaskDialog";
 import { AttachmentsDialog } from "./TaskDialogs";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
+import { date } from "@/lib/dates";
 
 type Col = { key: string; label: string; type: "text" | "longtext" | "date" | "number" | "select" | "person"; options?: string[]; done_date?: boolean; required?: boolean; hidden?: boolean };
 type Person = { id: string; name: string };
@@ -151,7 +152,7 @@ export function DetailsDialog({ projectId, task, canWrite: canWritePlan, onClose
 
   function tellImpact(i: Impact | null | undefined) {
     if (!i) return;
-    const fin = i.finish ? new Date(i.finish + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
+    const fin = i.finish ? date(i.finish) : "";
     if (i.applied) toast.success(`The task now ends ${fin}.${i.moved.length ? ` ${i.moved.length} follow-on task${i.moved.length === 1 ? "" : "s"} moved: ${i.moved.slice(0, 3).map((m) => m.title).join(", ")}${i.moved.length > 3 ? "…" : ""}.` : ""}`);
     else toast.info("Sent to the project manager as a date change request. The task keeps its dates until it is approved.");
     void onChanged();

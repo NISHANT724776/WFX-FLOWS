@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { Input } from "@/components/ui/form";
 
 type G = { key: string; label: string; hint: string; locked_app: boolean; app: boolean; email: boolean; whatsapp: boolean };
 type S = { groups: G[]; pause_until: string | null; has_whatsapp: boolean };
@@ -59,7 +60,7 @@ export default function NotificationSettings() {
       {!s.has_whatsapp && <p className="mt-2 text-small text-fg-muted">To get WhatsApp messages, ask an Admin to add your WhatsApp number to your account.</p>}
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="text-small text-fg-muted">Pause e-mail and WhatsApp until
-          <input type="date" value={s.pause_until ?? ""} onChange={(e) => { setS({ ...s, pause_until: e.target.value || null }); setDirty(true); }} className="ml-2 h-10 rounded-ctl border-[1.5px] border-line-strong bg-surface-2 px-3 text-body text-fg" aria-label="Pause until" />
+          <Input type="date" value={s.pause_until ?? ""} onChange={(e) => { setS({ ...s, pause_until: e.target.value || null }); setDirty(true); }} className="ml-2 h-10 rounded-ctl border-[1.5px] border-line-strong bg-surface-2 px-3 text-body text-fg" aria-label="Pause until" />
         </label>
         <Button onClick={() => void save()} disabled={!dirty || saving}>{saving ? "Saving…" : "Save settings"}</Button>
       </div>

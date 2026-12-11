@@ -99,7 +99,7 @@ class People:
     """Matches names from a sheet to active staff: the full name, else a unique 'starts with', else a unique first name."""
 
     def __init__(self, db: Session):
-        self.users = [u for u in db.scalars(select(User).where(User.status == "ACTIVE", User.account_type != "customer"))]
+        self.users = [u for u in db.scalars(select(User).where(User.status.in_(("ACTIVE", "PENDING")), User.account_type != "customer"))]  # draft people too
         self.full = {}
         for u in self.users:
             self.full.setdefault(_text(u.full_name).lower(), []).append(u)

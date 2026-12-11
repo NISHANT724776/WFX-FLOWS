@@ -5,7 +5,7 @@ can never differ between the screen and an export.
 """
 import uuid
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, Callable
 
 from fastapi import HTTPException, status
@@ -80,10 +80,30 @@ FORMULAS = ["% complete = (Done + ½ In progress) ÷ (plan tasks + tracker event
 def overall(db: Session, project: Project, snap: metrics.Snapshot, **_) -> Report:
     p = metrics.overall(snap)
     act, ov = p["kpis"]["activities"], p["kpis"]["overall"]
+    from app.modules.dashboards import insight  # noqa: PLC0415
+
+    h = insight.project_insight(db, snap, with_radar=False)["health"]  # the same health the web pages show
+    p = {**p, "health": {"light": h["light"], "reasons": h["reasons"], "delayed_pct": h["delayed_pct"]}}
     return Report(**_base(snap, "overall", "Project status"), payload=p, pptx_kind="overall", gantt=p["rows"], notes=FORMULAS,
                   kpis=[("Overall completion", _pct(ov["pct_display"])), ("Total phases", str(act["phases"])), ("Completed activities", str(act["completed"])), ("In-progress activities", str(act["in_progress"])),
                         ("Overdue activities", str(act["overdue"])), ("Upcoming milestones", str(act["upcoming_milestones"]))],
-                  tables=[Table("Phases", PHASE_COLS, _phase_rows(p["rows"]))])
+                  tables=[Table("Phases", PHASE_COLS, _phase_rows(p["rows"])), *_status_lists(snap)])
+
+
+ACT_COLS = ["Activity", "Phase", "Product", "Owner", "Original", "Current", "Days late", "Status"]
+
+
+def _status_lists(snap: metrics.Snapshot) -> list[Table]:
+    """What a status report reader asks next: what is late, which milestones are coming, and what is due in the next two weeks."""
+    row = lambda r: [r["title"], r["phase"], r["product"] or "Project-wide", r["owner"] or r["responsible"], r["original_finish"], r["current_finish"], r["days_late"] or None, r["status"]]  # noqa: E731
+    late = sorted(metrics.drilldown_rows(snap, "overdue"), key=lambda r: -r["days_late"])
+    ms = sorted(metrics.drilldown_rows(snap, "upcoming_milestones"), key=lambda r: r["current_finish"])
+    horizon = snap.as_of + timedelta(days=14)
+    soon = sorted([r for r in metrics.drilldown_rows(snap, "all") if not r["is_closed"] and not r["is_overdue"] and r["current_finish"] and snap.as_of <= r["current_finish"] <= horizon],
+                  key=lambda r: r["current_finish"])
+    return [Table("Overdue activities", ACT_COLS, [row(r) for r in late]),
+            Table("Upcoming milestones", ACT_COLS, [row(r) for r in ms]),
+            Table("Due in the next 14 days", ACT_COLS, [row(r) for r in soon])]
 
 
 # ------------------------------------------------------------------ 2. product-wise status

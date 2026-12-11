@@ -1,3 +1,4 @@
+import { STATE_COLOR as SC } from "./status-colors";
 export type RowState = "done" | "in_progress" | "overdue" | "upcoming";
 export type Ref = { type: string; id: string | null; title?: string; label?: string; area?: string };
 
@@ -45,7 +46,7 @@ export type DelayDash = Meta & {
   by_product: { name: string; count: number }[]; by_party: { party: string; count: number }[]; by_party_days?: { party: string; count: number; days: number }[]; by_owner: { name: string; count: number }[]; slippage: DelayRow[];
 };
 
-export const STATE_COLOR: Record<RowState, string> = { done: "#3e7a5c", in_progress: "#2f5a7a", overdue: "#a8403c", upcoming: "#7a8090" };
+export const STATE_COLOR: Record<RowState, string> = { done: SC.done, in_progress: SC.in_progress, overdue: SC.overdue, upcoming: SC.upcoming };
 export const GATE_COLOR: Record<string, string> = { done: "#3e7a5c", overdue: "#a8403c", due: "#b0843a", planned: "#94a3b8" };
 export const GATE_LABEL: Record<string, string> = { done: "Done", overdue: "Overdue", due: "Due", planned: "Planned" };
 export const statusText = (r: DashRow): string => (r.state === "done" ? "100% Done" : r.state === "upcoming" ? "Planned" : `${r.pct}% · ${r.state === "overdue" ? "Overdue" : "In-Progress"}`);

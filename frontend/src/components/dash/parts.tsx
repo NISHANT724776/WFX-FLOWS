@@ -4,9 +4,10 @@ import { CountUp } from "@/components/ui";
 import { useMemo } from "react";
 import { GATE_COLOR, GATE_LABEL, STATE_COLOR, statusText, type DashRow, type Gate, type Meta } from "@/lib/dash";
 import { daysBetween, fmt, toDate } from "@/lib/plan";
+import { month, monthYear } from "@/lib/dates";
 
 function span(a: string, b: string): string {
-  const f = (s: string, y: boolean) => new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined, y ? { month: "short", year: "2-digit", timeZone: "UTC" } : { month: "short", timeZone: "UTC" });
+  const f = (s: string, y: boolean) => (y ? monthYear(s) : month(s));
   const cross = a.slice(0, 4) !== b.slice(0, 4);
   return `${f(a, cross)} - ${f(b, cross)}`;
 }

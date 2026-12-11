@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Icon } from "@/components/icons";
+import { STATE_COLOR as SC } from "@/lib/status-colors";
 
 export type Radar = { id: string; severity: "high" | "medium" | "low"; title: string; detail: string; count: number; project_id: string; project: string; target: { tab: string; kind: string } };
 export type Light = "green" | "amber" | "red" | "none";
@@ -11,7 +12,7 @@ export type Insight = {
   progress: { pct: number | null; done: number; total: number };
   health: { light: Light; reasons: string[]; delayed: number; open: number; delayed_pct: number };
   phases: { done: number; in_progress: number; overdue: number; upcoming: number };
-  milestones: { total: number; done: number; overdue: number; upcoming: number; next: { title: string; date: string; days: number } | null };
+  milestones: { total: number; done: number; overdue: number; upcoming: number; next: { id?: string; type?: "task" | "event"; title: string; date: string; days: number } | null };
   delay: { total: number; by_party: { party: string; label: string; count: number; days: number; avg: number }[]; by_source: { key: string; label: string; count: number }[]; ageing: { bucket: string; count: number }[]; by_product: { name: string; count: number }[] };
   radar: Radar[];
   timeline: { start: string | null; end: string | null; phases: { label: string; start: string; end: string; state: string; pct: number }[]; stars: { title: string; date: string }[] };
@@ -60,7 +61,7 @@ export function Bars({ rows, max, unit = "" }: { rows: { label: string; value: n
   );
 }
 
-const STATE_COLOR: Record<string, string> = { done: "#3e7a5c", in_progress: "#2f5a7a", overdue: "#a8403c", upcoming: "#94a3b8" };
+const STATE_COLOR: Record<string, string> = SC;
 const STATE_LABEL: Record<string, string> = { done: "Done", in_progress: "In progress", overdue: "Overdue", upcoming: "Planned" };
 
 export function Donut({ data, centre, onPick }: { data: Record<string, number>; centre: string; onPick?: (key: string) => void }) {
@@ -130,10 +131,10 @@ export function MiniTimeline({ ins }: { ins: Insight }) {
   const a = Date.parse(t.start ?? ""), b = Date.parse(t.end ?? ""), now = Date.parse(ins.as_of);
   if (Number.isNaN(a) || Number.isNaN(b) || b <= a) return <div className="text-[11px] text-slate-400">No dates yet</div>;
   const x = (d: string) => Math.min(100, Math.max(0, ((Date.parse(d) - a) / (b - a)) * 100));
-  const col = { done: "#3e7a5c", in_progress: "#2f5a7a", overdue: "#a8403c", upcoming: "#cbd5e1" } as Record<string, string>;
+  const col: Record<string, string> = SC;
   return (
     <div className="relative h-5 w-full min-w-[140px] rounded bg-slate-100" role="img" aria-label="Project timeline">
-      {t.phases.map((p, i) => <span key={i} title={`${p.label} · ${p.pct}%`} className="absolute top-1.5 h-2 rounded-sm" style={{ left: `${x(p.start)}%`, width: `${Math.max(1.5, x(p.end) - x(p.start))}%`, background: col[p.state] ?? "#cbd5e1" }} />)}
+      {t.phases.map((p, i) => <span key={i} title={`${p.label} · ${p.pct}%`} className="absolute top-1.5 h-2 rounded-sm" style={{ left: `${x(p.start)}%`, width: `${Math.max(1.5, x(p.end) - x(p.start))}%`, background: col[p.state] ?? SC.upcoming }} />)}
       {t.stars.slice(0, 12).map((s, i) => <span key={i} title={`${s.title} · ${s.date}`} className="absolute -top-0.5 text-[10px] leading-none text-amber-500" style={{ left: `calc(${x(s.date)}% - 4px)` }}>★</span>)}
       {now >= a && now <= b && <span title="Today" className="absolute inset-y-0 w-px bg-blue-900" style={{ left: `${x(ins.as_of)}%` }} />}
     </div>

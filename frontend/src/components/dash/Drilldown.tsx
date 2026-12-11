@@ -6,6 +6,7 @@ import { api, qs } from "@/lib/api";
 import { STATE_COLOR, type RowState } from "@/lib/dash";
 import { fmt } from "@/lib/plan";
 import { BodyPortal } from "@/components/ui/portal";
+import { days } from "@/lib/dates";
 
 type Act = {
   id: string; type: "task" | "event"; title: string; is_milestone: boolean; phase: string | null; product: string | null; owner: string | null; responsible: string | null;
@@ -22,10 +23,11 @@ export default function Drilldown({ projectId, metric, asOf, productId, refreshK
   refreshKey?: number; projectId: string; metric: string; asOf: string; productId?: string; onClose: () => void; onItem: (id: string) => void;
 }) {
   const [data, setData] = useState<Resp<Act | PhaseRow> | null>(null);
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("q") ?? "")); // ?q= from a link (the dashboard's Coming up strip) narrows the list to that item
   const [owner, setOwner] = useState("");
-  const [sort, setSort] = useState<string>("days_late");
-  const [direction, setDirection] = useState("desc");
+  const linked = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("q"); // opened for one item: nearest date first
+  const [sort, setSort] = useState<string>(linked ? "current" : "days_late");
+  const [direction, setDirection] = useState(linked ? "asc" : "desc");
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const phases = metric === "phases";
@@ -77,7 +79,7 @@ export default function Drilldown({ projectId, metric, asOf, productId, refreshK
                       <td className="whitespace-nowrap pr-2">{fmt(r.original_finish)}</td>
                       <td className="whitespace-nowrap pr-2">{r.revised_finish ? fmt(r.revised_finish) : <span className="text-fg-subtle">–</span>}</td>
                       <td className="whitespace-nowrap pr-2">{fmt(r.current_finish)}</td>
-                      <td className="whitespace-nowrap pr-2">{r.is_overdue ? <Badge tone="red">{r.days_late} d late</Badge> : r.slippage_days > 0 ? <span className="text-warning">+{r.slippage_days} d vs original</span> : ""}</td>
+                      <td className="whitespace-nowrap pr-2">{r.is_overdue ? <Badge tone="red">{days(r.days_late)} late</Badge> : r.slippage_days > 0 ? <span className="text-warning">+{r.slippage_days} d vs original</span> : ""}</td>
                       <td>{r.status ?? ""}</td>
                     </tr>
                   ))}

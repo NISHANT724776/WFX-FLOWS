@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, qs } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
+import { dateTimeShort } from "@/lib/dates";
 
 type Item = { id: string; project_id: string | null; title: string; sub: string };
 type Kpi = { key: string; group: string; label: string; value: number | null; total: number | null; pct: number | null; unit: "pct" | "count" | "pct_value"; hint: string; items: Item[]; note: string | null };
@@ -75,7 +76,7 @@ export default function KpiBoard({ customer, extra }: { customer: string; extra?
         {data && <span className="text-xs text-fg-subtle">{data.projects} active project{data.projects === 1 ? "" : "s"} · mails and reviews are for the week of {fmt(data.logs_week)}, reported this week</span>}
       </div>
 
-      {extra && <section aria-label="Delivery and plans"><h3 className="mb-0.5 text-h4 font-semibold text-fg">KPIs</h3><p className="mb-2 text-xs text-fg-muted">Click a card: overdue and planned work by the Group by above, or the weekly customer update log and management project review as Customer | Tasks | Team | Management</p>{extra}</section>}
+      {extra && <section aria-label="Delivery and plans"><h3 className="mb-0.5 text-h4 font-semibold text-fg">KPIs</h3><p className="mb-2 text-xs text-fg-muted">Click a card to see what is behind it.</p>{extra}</section>}
 
       {err ? <p role="alert" className="text-sm text-danger">{err}</p> : !data ? <Skeleton className="h-64" /> : <>
         {(data.statuses.DRAFT ?? 0) + (data.statuses.ON_HOLD ?? 0) > 0 && <p role="status" className="rounded-ctl border border-warning-line bg-warning-soft px-3 py-2 text-small text-warning">{Object.entries(data.statuses).map(([k, n]) => `${n} ${k.toLowerCase().replace("_", " ")}`).join(", ")}. All of them are counted here, but escalations and delay notices only run for Active projects: set a project to Active (Edit project) when its work starts.</p>}
@@ -125,7 +126,7 @@ export default function KpiBoard({ customer, extra }: { customer: string; extra?
                 <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", l.status === "reviewed" ? "bg-success-soft text-success" : l.status === "sent" ? "bg-info-soft text-info" : "bg-surface-2 text-fg-muted")}>{l.status}</span>
               </div>
               <div className="mt-2 space-y-0.5 text-xs text-fg-muted">
-                {l.sent_at && <p>Sent {new Date(l.sent_at).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })} by {l.sent_by} to {l.recipients.length} · <Paperclip className="inline size-3" aria-hidden="true" /> {l.attachments} file(s) · {l.mails.sent} delivered{l.mails.not_configured ? `, ${l.mails.not_configured} waiting (no mail server)` : ""}{l.mails.failed ? `, ${l.mails.failed} failed` : ""}</p>}
+                {l.sent_at && <p>Sent {dateTimeShort(l.sent_at)} by {l.sent_by} to {l.recipients.length} · <Paperclip className="inline size-3" aria-hidden="true" /> {l.attachments} file(s) · {l.mails.sent} delivered{l.mails.not_configured ? `, ${l.mails.not_configured} waiting (no mail server)` : ""}{l.mails.failed ? `, ${l.mails.failed} failed` : ""}</p>}
                 {l.reviewed_at && <p>Reviewed {fmt(l.reviewed_at.slice(0, 10))} by {l.reviewed_by}{l.review_comment ? `: "${l.review_comment}"` : ""}{l.decision_open ? " · decision open" : ""}</p>}
               </div>
               <div className="mt-3 flex gap-2">

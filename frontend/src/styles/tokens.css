@@ -22,11 +22,11 @@
   --purple: #5d5683; --orange: #a87b3b; --sky: #4a6f96; --slate: #b8c0cc;
   --accent: #4a6488;         /* slate blue: a thin accent for milestones, highlights and the odd rule, never a fill behind text */
 
-  /* brand: deep navy */
-  --brand: #1f2a44;          /* solid fills: primary buttons, the active pill (white text on it: 14:1) */
-  --brand-2: #34466b;        /* gradient end */
-  --brand-fg: #1f2a44;       /* brand-coloured text and icons */
-  --brand-soft: #e6ecf5;     /* selected rows, active chips */
+  /* brand: WFX teal, the logo's colour, used for everything you can act on (one accent only) */
+  --brand: #0b6b75;          /* solid fills: primary buttons, the active pill (white text on it: 6.1:1) */
+  --brand-2: #0e8792;        /* gradient end */
+  --brand-fg: #0a5f68;       /* brand-coloured text and icons (7:1 on a card) */
+  --brand-soft: #e2f2f3;     /* selected rows, active chips */
   --brand-on: #ffffff;
   --brand-gradient: linear-gradient(135deg, var(--brand), var(--brand-2));
 
@@ -86,10 +86,10 @@
   --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; /* chart series, stepped for the dark surface */
 
   --accent: #7f9bc4;
-  --brand: #3b5583;          /* white text on it: 7:1 */
-  --brand-2: #4f6a99;
-  --brand-fg: #a9bcdb;       /* 8:1 on the dark card */
-  --brand-soft: #1c2534;
+  --brand: #0d7580;          /* white text on it: 5.3:1 */
+  --brand-2: #12929e;
+  --brand-fg: #6fcfd8;       /* 9:1 on the dark card */
+  --brand-soft: #11272b;
   --brand-on: #ffffff;
   --blue-soft: #1f2a3a; --lavender-soft: #222736; --peach-soft: #1e2532;
   --purple: #8b84b3; --orange: #c9a96a;
@@ -203,6 +203,6 @@
 
   --z-base: 0; --z-sticky: 20; --z-header: 30; --z-sidebar: 40; --z-overlay: 50; --z-modal: 60; --z-toast: 70; --z-palette: 80; --z-tooltip: 90;
 
-  --font-sans: var(--font-poppins), system-ui, sans-serif;
+  --font-sans: var(--font-ui), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }

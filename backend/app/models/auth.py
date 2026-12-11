@@ -48,6 +48,7 @@ class User(IdMixin, TimestampMixin, Base):
     designation: Mapped[str | None] = mapped_column(String(60))
     # product groups (a product's Category in the product master: ERP, PLM, PPC...) whose work this person may change; empty = every product
     product_groups: Mapped[list | None] = mapped_column(JSON)
+    photo: Mapped[str | None] = mapped_column(String(80))  # the profile picture (storage name)
     whatsapp_number: Mapped[str | None] = mapped_column(String(32))  # international format, digits with a leading +
     customer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("customers.id"), index=True)  # required for customer users
     is_customer_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
@@ -91,6 +92,11 @@ class User(IdMixin, TimestampMixin, Base):
             finally:
                 self.__dict__["_syncing"] = False
         return value
+
+    @property
+    def photo_url(self) -> str | None:
+        """Where the picture is served; the stored name in the query makes a new picture show at once."""
+        return f"/api/v1/users/{self.id}/photo?v={self.photo[:8]}" if self.photo else None
 
     @property
     def is_admin(self) -> bool:

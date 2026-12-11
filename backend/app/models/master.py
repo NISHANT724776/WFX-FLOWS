@@ -29,6 +29,7 @@ class Customer(IdMixin, TimestampMixin, Base):
     support_type: Mapped[str | None] = mapped_column(String(12))  # straight | low | med | high | complex
     report_priority: Mapped[str | None] = mapped_column(String(12))  # low | med | high | on_hold: how urgent its BI reports are
     support_columns: Mapped[dict | None] = mapped_column(JSON)  # its support task table: own columns and renamed/hidden built-ins
+    photo: Mapped[str | None] = mapped_column(String(80))  # the customer's logo or picture (storage name)
 
 
 class Country(IdMixin, Base):
@@ -155,6 +156,8 @@ class Project(IdMixin, TimestampMixin, Base):
     team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("hierarchy_teams.id", ondelete="SET NULL"), index=True)  # the hierarchy team this project works with
     needs_review: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # an older project that breaks the new rules: listed in the Data Fix report
     review_notes: Mapped[str | None] = mapped_column(String(500))
+    copy_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")  # a copy of another project, not saved yet (Save or Discard)
+    copied_from_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     products: Mapped[list["ProjectProduct"]] = relationship(
         back_populates="project", cascade="all, delete-orphan", lazy="selectin"
     )

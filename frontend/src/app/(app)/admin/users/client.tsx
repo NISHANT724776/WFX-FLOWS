@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Ban, Ellipsis, FolderKey, KeyRound, Link as LinkIcon, Pause, Play, Shield, ShieldOff, Smartphone, UserCheck, UserPlus, UserX } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
+import PhotoEdit from "@/components/people/PhotoEdit";
 import PermissionSets from "@/components/governance/PermissionSets";
 import ProjectAccessDialog from "@/components/governance/ProjectAccessDialog";
 import { Badge, Button, Empty, ErrorBox, Input, Label, PageHeader, Pager, Select, Loading } from "@/components/ui";
@@ -16,7 +17,7 @@ import { ACCOUNT_TYPES, DESIGNATIONS, userSchema, type UserForm } from "@/lib/va
 
 type Role = { id: string; code: string; name: string };
 type AccountType = "admin" | "internal" | "customer" | "partner";
-type User = { id: string; email: string; full_name: string; is_active: boolean; role: Role; account_type: AccountType; designation: string | null; customer_id: string | null; is_customer_admin: boolean; in_product_team?: boolean; is_admin?: boolean; product_groups?: string[] | null; status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED" | "PENDING"; mfa_enabled: boolean; must_change_password: boolean; last_login_at: string | null; locked_until: string | null };
+type User = { id: string; email: string; full_name: string; photo_url?: string | null; is_active: boolean; role: Role; account_type: AccountType; designation: string | null; customer_id: string | null; is_customer_admin: boolean; in_product_team?: boolean; is_admin?: boolean; product_groups?: string[] | null; status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED" | "PENDING"; mfa_enabled: boolean; must_change_password: boolean; last_login_at: string | null; locked_until: string | null };
 type Confirm = { title: string; description: string; label: string; destructive?: boolean; run: () => Promise<void> };
 const STATUS_TONE = { ACTIVE: "green", SUSPENDED: "amber", DEACTIVATED: "slate", PENDING: "blue" } as const;
 const SIZE = 20;
@@ -24,7 +25,7 @@ const TYPE_TONE = { admin: "blue", internal: "slate", customer: "amber", partner
 const TYPE_LABEL = { admin: "Admin", internal: "Internal user", customer: "Customer user", partner: "Partner" } as const;
 
 export default function UsersPage() {
-  const { can, me } = useAuth();
+  const { can, me, reload } = useAuth();
   const canWrite = can("users:write");
   const isAdmin = me?.is_admin ?? me?.account_type === "admin";
   const canManageAccess = can("users.manage");
@@ -133,12 +134,12 @@ export default function UsersPage() {
                   const editable = canWrite && !self && (isAdmin || u.account_type !== "admin");
                   return (
                     <tr key={u.id} onContextMenu={(e) => { e.preventDefault(); setMenuFor(u.id); }} className={`border-b border-slate-100 transition-colors duration-700 ${fresh === u.id ? "bg-green-50" : "hover:bg-slate-50/60"}`}>
-                      <td className="px-3 py-2"><div className="font-medium text-slate-900">{u.full_name}</div><div className="text-xs text-slate-500">{u.email}</div></td>
+                      <td className="px-3 py-2"><div className="flex items-center gap-2.5"><PhotoEdit name={u.full_name} src={u.photo_url} path={`/users/${u.id}/photo`} canEdit={editable || self} size="md" onChange={() => { void load(); if (self) void reload(); }} /><div className="min-w-0"><div className="font-medium text-slate-900">{u.full_name}</div><div className="text-xs text-slate-500">{u.email}</div></div></div></td>
                       <td className="px-3"><Badge tone={TYPE_TONE[u.account_type] ?? "slate"}>{TYPE_LABEL[u.account_type] ?? u.account_type}</Badge>{u.account_type === "customer" && <div className="mt-0.5 text-xs text-slate-500">{cname(u.customer_id)}{u.is_customer_admin ? " · Customer admin" : ""}</div>}{u.in_product_team && <div className="mt-0.5"><Badge tone="blue">Product team</Badge></div>}</td>
                       <td className="px-3">{editable ? <Select aria-label={`Designation of ${u.full_name}`} value={u.designation ?? ""} onChange={(e) => patch(u, { designation: e.target.value || null })}><option value="">—</option>{DESIGNATIONS.map((d) => <option key={d} value={d}>{d}</option>)}</Select> : (u.designation ?? "—")}</td>
                       <td className="px-3">{u.is_admin ? <span className="text-xs text-slate-500">Full access{u.account_type === "admin" ? "" : u.in_product_team ? " (product team)" : " (designation)"}</span> : editable ? <Select aria-label={`Permission set of ${u.full_name}`} value={u.role.code} onChange={(e) => patch(u, { role_code: e.target.value })}>{roles.filter((r) => r.code !== "super_admin").map((r) => <option key={r.id} value={r.code}>{r.name}</option>)}</Select> : u.role.name}</td>
                       <td className="px-3">{u.is_admin || u.account_type === "customer" ? <span className="text-xs text-slate-500">{u.account_type === "customer" ? "All" : "All products"}</span> : <ProductPicker label={u.full_name} value={u.product_groups ?? []} groups={groups} disabled={!editable} onChange={(v) => patch(u, { product_groups: v })} />}</td>
-                      <td className="px-3"><Badge tone={STATUS_TONE[u.status] ?? "slate"}>{u.status.charAt(0) + u.status.slice(1).toLowerCase()}</Badge><div className="mt-0.5 text-xs text-slate-500">{u.mfa_enabled ? "2-step on" : "2-step off"}{u.must_change_password ? " · must change password" : ""}{u.locked_until && new Date(u.locked_until) > new Date() ? " · locked" : ""}</div></td>
+                      <td className="px-3"><Badge tone={STATUS_TONE[u.status] ?? "slate"}>{u.status === "PENDING" ? "Draft" : u.status.charAt(0) + u.status.slice(1).toLowerCase()}</Badge><div className="mt-0.5 text-xs text-slate-500">{u.mfa_enabled ? "2-step on" : "2-step off"}{u.must_change_password ? " · must change password" : ""}{u.locked_until && new Date(u.locked_until) > new Date() ? " · locked" : ""}</div></td>
                       <td className="px-3">{u.is_admin ? <span className="text-xs text-slate-500">All customers and projects</span> : <Button variant="ghost" onClick={() => setAccess(u)}>Choose</Button>}</td>
                       <td className="px-3 text-right">{userMenu(u, editable, self)}</td>
                     </tr>

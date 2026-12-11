@@ -2,7 +2,7 @@ import { rawFetch } from "@/lib/api";
 
 /** Customers in support and implementation: shapes returned by /support and the words shown for their codes. */
 
-export type Person = { id: string; name: string; designation: string | null; status: string };
+export type Person = { id: string; name: string; designation: string | null; status: string; photo_url?: string | null };
 export type Role = { id: string; code: string; name: string; function: string; side: "support" | "implementation" | "management"; level: number; is_active: boolean };
 export type Slot = { user: Person | null; source: "dedicated" | "customer" | "team" };
 export type DeptRow = {
@@ -16,8 +16,8 @@ export type Workspace = {
   projects: { id: string; code: string; name: string; status: string }[]; open_tasks: number;
 };
 export type CustomerRow = {
-  id: string; code: string; name: string; engagement: Engagement | null; support_type: SupportType | null; report_priority: ReportPriority | null;
-  people: { role_id: string; code: string; role: string; names: string[]; users: { id: string; name: string; designation: string | null }[] }[]; user_count: number;
+  id: string; code: string; name: string; photo_url?: string | null; engagement: Engagement | null; support_type: SupportType | null; report_priority: ReportPriority | null;
+  people: { role_id: string; code: string; role: string; names: string[]; users: { id: string; name: string; designation: string | null; photo_url?: string | null }[] }[]; user_count: number;
   departments: { name: string; engagement: Engagement; support_type: SupportType | null }[]; projects: number; open_tasks: number; overdue_tasks: number;
 };
 /** The allocation sheet's column order: the order roles appear in on the Customer Hub, in the task table and on imports. */

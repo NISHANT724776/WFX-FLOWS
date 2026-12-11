@@ -2,7 +2,9 @@
 
 import { Bell, Download, Filter, MoreHorizontal, Plus, Settings, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
+import BrandLoader from "@/components/BrandLoader";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Avatar, AvatarGroup, Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, StatusChip, STATUS } from "@/components/ui/display";
 import { Checkbox, Combobox, DatePicker, EmailInput, FormField, Input, RadioGroup, Select, Switch, Textarea } from "@/components/ui/form";
@@ -18,6 +20,12 @@ import { dur, ease, spring } from "@/lib/motion";
 import { useTheme } from "@/lib/theme";
 import { m } from "motion/react";
 import { COMBO, DEMO_KPIS, DEMO_PEOPLE, DEMO_ROWS, type DemoRow } from "./demo-data";
+
+/** The full-page loading screen shown while the app starts; here it shows for six seconds. */
+function LoaderDemo() {
+  const [on, setOn] = useState(false);
+  return <><Button variant="secondary" onClick={() => { setOn(true); setTimeout(() => setOn(false), 6000); }}>Show the loading screen</Button>{on && createPortal(<BrandLoader />, document.body)}</>;
+}
 
 function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
   return (
@@ -211,6 +219,7 @@ function Everything() {
       <Section id="skeletons" title="Skeleton loaders">
         <div className="grid gap-4 md:grid-cols-2"><SkeletonText /><SkeletonCard /><SkeletonChart /><SkeletonTable rows={3} cols={3} /></div>
         <Row label="Shape"><Skeleton className="size-10 rounded-full" /><Skeleton className="h-8 w-40" /></Row>
+        <Row label="Loading screen"><LoaderDemo /></Row>
       </Section>
       <Section id="table" title="Data table" note="Sort by clicking a header, select rows, switch density, page through. 12 rows of mixed statuses."><Tables /></Section>
       <Section id="states" title="Empty, error and permission states">

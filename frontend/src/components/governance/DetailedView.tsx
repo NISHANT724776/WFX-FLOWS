@@ -5,6 +5,7 @@ import { Skeleton } from "@/components/ui";
 import { api, downloadFile, qs } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmt } from "@/lib/plan";
+import { days } from "@/lib/dates";
 
 type Row = { id: string; stage: string; title: string; kind: string; owner: string | null; status: string | null; planned_finish: string | null; revised_finish: string | null; due: string | null; actual_finish: string | null; days_late: number; closed: boolean; grace_allowed: number; grace_own: number | null; grace_used: number; grace_remaining: number; grace_over_by: number; grace_state: string; reason: string | null; remarks: string | null };
 type Detailed = { as_of: string; project_grace_days: number; current_stage: string | null; summary: { on_track: number; approaching: number; delayed: number; no_date: number; total: number }; stages: { stage: string; total: number; done: number; approaching: number; delayed: number }[]; rows: Row[] };
@@ -12,8 +13,8 @@ type Detailed = { as_of: string; project_grace_days: number; current_stage: stri
 export const GRACE: Record<string, { label: string; chip: string; bar: string }> = {
   on_track: { label: "On track", chip: "border-success/30 bg-success-soft text-success", bar: "bg-health-green" },
   approaching: { label: "Approaching delay", chip: "border-warning/30 bg-warning-soft text-warning", bar: "bg-health-amber" },
-  delayed: { label: "Delayed", chip: "border-danger/30 bg-danger-soft text-danger", bar: "bg-danger-solid" },
-  no_date: { label: "No date", chip: "border-line bg-surface-2 text-fg-muted", bar: "bg-surface-3" },
+  delayed: { label: "Overdue", chip: "border-danger/30 bg-danger-soft text-danger", bar: "bg-danger-solid" },
+  no_date: { label: "Not set", chip: "border-line bg-surface-2 text-fg-muted", bar: "bg-surface-3" },
 };
 
 export function GraceChip({ state }: { state: string }) {
@@ -23,7 +24,7 @@ export function GraceChip({ state }: { state: string }) {
 
 /** Grace days as a bar: how much of the allowance is used. Over the allowance it turns red. */
 function GraceBar({ r }: { r: Row }) {
-  if (r.grace_allowed === 0) return <span className="text-xs text-fg-muted">{r.grace_used > 0 ? `${r.grace_used} d late, no grace` : "No grace"}</span>;
+  if (r.grace_allowed === 0) return <span className="text-xs text-fg-muted">{r.grace_used > 0 ? `${days(r.grace_used)} late, no grace` : "No grace"}</span>;
   const pct = Math.min(100, (r.grace_used / r.grace_allowed) * 100);
   return (
     <div className="min-w-[110px]" title={`${r.grace_used} of ${r.grace_allowed} grace days used`}>

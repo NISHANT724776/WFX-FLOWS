@@ -166,6 +166,8 @@ def _out(db: Session, p: Project, user: User, brief: bool = False) -> dict:
         "calendar_id": str(p.calendar_id) if p.calendar_id else None, "calendar_name": cal.name if cal else None,
         "primary_location_id": str(p.primary_location_id) if p.primary_location_id else None, "current_stage": p.current_stage,
         "version": p.version, "created_by": str(p.created_by) if p.created_by else None, "needs_review": p.needs_review, "review_notes": p.review_notes,
+        "owner_photo_url": owner.photo_url if owner else None, "copy_pending": p.copy_pending,
+        "copied_from": ({"id": str(src.id), "code": src.code, "name": src.name} if (src := db.get(Project, p.copied_from_id) if p.copied_from_id else None) else None),
         "product_chips": prods, "locations": locs, "departments": _dept_chips(db, p),
         "team_id": str(p.team_id) if p.team_id else None, "team_name": (db.get(HierarchyTeam, p.team_id).name if p.team_id and db.get(HierarchyTeam, p.team_id) else None),
     }
@@ -299,6 +301,7 @@ def list_projects(
     allowed = accessible_project_ids(db, user)
     if allowed is not None:  # record-level scoping enforced in the query itself
         stmt = stmt.where(Project.id.in_(allowed or {uuid.UUID(int=0)}))
+    stmt = stmt.where(or_(Project.copy_pending.is_(False), Project.created_by == user.id))  # an unsaved copy shows only to whoever made it
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Project.name.ilike(like), Project.code.ilike(like)))

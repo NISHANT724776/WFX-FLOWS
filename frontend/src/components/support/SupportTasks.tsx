@@ -15,6 +15,7 @@ import { fmt } from "@/lib/plan";
 import { hours, opts, PRIORITY, STATUS, type SupportTask, type TaskStatus } from "@/lib/support";
 import CompleteDialog from "./CompleteDialog";
 import SupportTaskDialog from "./SupportTaskDialog";
+import { days } from "@/lib/dates";
 
 type Res = { as_of: string; items: SupportTask[]; queue: SupportTask[]; counts: { open: number; overdue: number; queue: number } };
 
@@ -62,7 +63,7 @@ export default function SupportTasks() {
         <span className="mt-0.5 block text-caption text-fg-muted">{[t.role?.function, t.external_ref && `Ref ${t.external_ref}`, t.effort_estimate_h != null && `Estimate ${hours(t.effort_estimate_h)}`, t.effort_logged_h != null && `Logged ${hours(t.effort_logged_h)}`].filter(Boolean).join(" · ")}</span>
       </button>
       <Badge tone={PRIORITY[t.priority].tone}>{PRIORITY[t.priority].label}</Badge>
-      <span className={cn("w-28 text-small tabular", t.overdue ? "font-semibold text-danger" : "text-fg-muted")}>{t.due_date ? (t.overdue ? `${t.days_late} d late` : fmt(t.due_date)) : "No date"}</span>
+      <span className={cn("w-28 text-small tabular", t.overdue ? "font-semibold text-danger" : "text-fg-muted")}>{t.due_date ? (t.overdue ? `${days(t.days_late)} late` : fmt(t.due_date)) : "No date"}</span>
       {queue ? <Button size="sm" variant="secondary" onClick={() => void patch(t, { assignee_id: me?.id }, `${t.ref} is yours now.`)}><Hand className="size-4" aria-hidden="true" />Take it</Button>
         : <Select aria-label={`Status of ${t.ref}`} className="h-9 w-48" value={t.status} disabled={!t.can_edit} onValueChange={(v) => void patch(t, { status: v }, `${t.ref}: ${STATUS[v as TaskStatus].label}.`)} options={opts(STATUS).filter((o) => (staff || o.value !== "cancelled") && (o.value !== "done" || t.status === "done"))} />}
     </li>

@@ -17,11 +17,12 @@ import { useToast } from "@/components/ui/toast";
 import { ApiError, api, saveBlob, type Page } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmt } from "@/lib/plan";
+import { dateTime } from "@/lib/dates";
 
 type SessionRow = { id: string; device: string | null; browser: string | null; os: string | null; ip: string | null; created_at: string; last_seen_at: string; expires_at: string; remember: boolean; current: boolean };
 type Hist = { id: string; at: string; email: string; success: boolean; reason: string | null; ip: string | null; device: string | null; new_device: boolean; flag: string | null };
 
-const when = (iso: string) => { const d = new Date(iso); return `${fmt(iso.slice(0, 10))} ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`; };
+const when = (iso: string) => dateTime(iso);
 function ago(iso: string) {
   const s = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
   if (s < 60) return "just now";

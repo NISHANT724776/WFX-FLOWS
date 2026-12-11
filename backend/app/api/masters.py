@@ -8,7 +8,7 @@ import re
 import uuid
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -195,6 +195,7 @@ def _cust_out(db: Session, c: Customer, user: User, counts: dict | None = None) 
         "location_count": n.get("l", db.scalar(select(func.count()).select_from(CustomerLocation).where(CustomerLocation.customer_id == c.id))),
         "user_count": n.get("u", db.scalar(select(func.count()).select_from(User).where(User.customer_id == c.id))),
         "project_count": n.get("j", db.scalar(select(func.count()).select_from(Project).where(Project.customer_id == c.id))),
+        "photo_url": f"/api/v1/customers/{c.id}/photo?v={c.photo[:8]}" if c.photo else None,
     }
     modes = fld.field_modes(user, "customer", None, c.id)
     hidden = {k for k, m in modes.items() if m == "hidden"}
@@ -840,3 +841,32 @@ def update_location(location_id: uuid.UUID, body: LocationPatch, db: Session = D
     write_audit(db, user, "update", "location", loc.id, before=before, after=row_to_dict(loc))
     _commit(db, "Location")
     return _location_row(db, loc)
+
+
+# ------------------------------------------------------------------------------------------------ the customer's picture
+@customers_router.put("/{customer_id}/photo")
+async def set_customer_photo(customer_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db), user: User = Depends(require("masters.edit"))):
+    from app.core import photos
+    c = _cust_or_404(db, user, customer_id)
+    data, ext = await photos.read_image(file)
+    c.photo = photos.replace(c.photo, data, ext)
+    write_audit(db, user, "update", "customer_photo", c.id, after={"photo": True})
+    db.commit()
+    return _cust_out(db, c, user)
+
+
+@customers_router.delete("/{customer_id}/photo")
+def remove_customer_photo(customer_id: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(require("masters.edit"))):
+    from app.core import photos
+    c = _cust_or_404(db, user, customer_id)
+    photos.remove(c.photo)
+    c.photo = None
+    write_audit(db, user, "update", "customer_photo", c.id, after={"photo": False})
+    db.commit()
+    return _cust_out(db, c, user)
+
+
+@customers_router.get("/{customer_id}/photo")
+def get_customer_photo(customer_id: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    from app.core import photos
+    return photos.serve(_cust_or_404(db, user, customer_id).photo)

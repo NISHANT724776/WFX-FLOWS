@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth";
 import {
   downloadErrorReport, fmtSize, type Batch, type Issue, type SheetColumn, type SheetDetail, type Suggestion, type ValidationSheet,
 } from "@/lib/imports";
+import { dateTime } from "@/lib/dates";
 
 const TABS = ["Sheets", "Mapping", "Relationships", "Validation", "Preview", "Import"] as const;
 type Tab = (typeof TABS)[number];
@@ -46,7 +47,7 @@ export default function BatchPage() {
     <>
       <PageHeader
         title={batch.filename}
-        subtitle={`${fmtSize(batch.size_bytes)} · uploaded ${new Date(batch.uploaded_at).toLocaleString()} by ${batch.uploaded_by} · ${batch.status.replace("_", " ")}${batch.template ? ` · template: ${batch.template}` : ""}`}
+        subtitle={`${fmtSize(batch.size_bytes)} · uploaded ${dateTime(batch.uploaded_at)} by ${batch.uploaded_by} · ${batch.status.replace("_", " ")}${batch.template ? ` · template: ${batch.template}` : ""}`}
         actions={<Link className="text-sm text-blue-900 underline" href="/excel-intelligence">All imports</Link>}
       />
       <ErrorBox message={error ?? batch.error} />

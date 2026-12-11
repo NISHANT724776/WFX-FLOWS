@@ -6,12 +6,14 @@ import { useToast } from "@/components/ui/toast";
 import { api, qs, type Page } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmt, today } from "@/lib/plan";
+import { monthYear } from "@/lib/dates";
+import { STATE_COLOR as SC } from "@/lib/status-colors";
 
 type Item = { id: string; name: string; owner_name: string | null; status_raw: string | null; status_category: string | null; start_date: string | null; target_date: string | null; revised_target_date: string | null; actual_date: string | null };
 const DAY = 864e5;
 const DEFAULT_SPAN = 14; // a bar with no start date is drawn this many days long, lighter, until someone sets or drags it
 const ZOOMS = [["Week", 14], ["Month", 5], ["Quarter", 2.2], ["Year", 0.9]] as const;
-const COLOR = { done: "#3e7a5c", overdue: "#a8403c", active: "#2f5a7a", open: "#64748b" };
+const COLOR = { done: SC.done, overdue: SC.overdue, active: SC.in_progress, open: SC.upcoming };
 const ms = (d: string) => Date.parse(`${d}T00:00:00Z`);
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 
@@ -54,7 +56,7 @@ export default function DeliverablesGantt({ projectId, slug, label }: { projectI
     const months: { label: string; x: number }[] = [];
     for (let d = new Date(lo); d.getTime() <= hi; d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1))) {
       const first = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
-      if (first >= lo) months.push({ label: new Date(first).toLocaleDateString(undefined, { month: "short", year: "2-digit", timeZone: "UTC" }), x: ((first - lo) / DAY) * ppd });
+      if (first >= lo) months.push({ label: monthYear(new Date(first)), x: ((first - lo) / DAY) * ppd });
     }
     return { lo, width: ((hi - lo) / DAY) * ppd, months };
   }, [rows, ppd]);

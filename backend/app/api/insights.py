@@ -39,7 +39,7 @@ def tiles(project_ids: str | None = None, as_of: date | None = None, customer_id
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "project_ids must be ids separated by commas")
         projects = [p for p in (db.get(Project, i) for i in ids) if p is not None and (allowed is None or p.id in allowed)]
     else:
-        stmt = select(Project).where(Project.status.in_(OPEN)).order_by(Project.code)
+        stmt = select(Project).where(Project.status.in_(OPEN), Project.copy_pending.is_(False)).order_by(Project.code)
         if allowed is not None:
             stmt = stmt.where(Project.id.in_(allowed))
         if customer_id:

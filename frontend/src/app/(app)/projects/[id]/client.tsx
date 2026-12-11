@@ -1,7 +1,9 @@
 "use client";
 
+import DeleteProjectButton from "@/components/projects/DeleteProject";
+import HeaderMenu from "@/components/project/HeaderMenu";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import EffortPanel from "@/components/project/EffortPanel";
 import Dashboards from "@/components/dash/Dashboards";
@@ -27,8 +29,9 @@ import { useToast } from "@/components/Toast";
 import { useUnsaved } from "@/components/Unsaved";
 import { api, type Page, type Row } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmt } from "@/lib/plan";
 import { projectColor } from "@/lib/project-color";
+import { range } from "@/lib/dates";
+import { STATUS_LABEL } from "@/lib/planning";
 
 type Project = {
   id: string; code: string; name: string; status: string; start_date: string | null; target_go_live: string | null; delay_grace_days: number; current_stage: string | null; customer_id: string;
@@ -39,6 +42,10 @@ const TABS = ["Summary", "Dashboard", "Plan", "Delivery", "Pending", "UAT", "Rep
 /** Older links and bookmarks: the tabs that were folded into others. */
 const TAB_ALIAS: Record<string, string> = { Log: "Summary", Rules: "Summary", Dashboards: "Dashboard", Overview: "Dashboard", Trackers: "Dashboard", RACI: "Dashboard", Register: "Summary" }; // the Register tab was removed; old links open the Summary
 type Tab = (typeof TABS)[number];
+// what the tab strip shows (the keys stay the same, so old links keep working); Archive lives in the More menu
+const TAB_LABEL: Partial<Record<Tab, string>> = { Summary: "Overview", Delivery: "Delivered", "Reports & integrations": "Reports" };
+const IN_MENU: Tab[] = ["Archive", "Dashboard"]; // Dashboard is now the lower half of Overview: old links still open it there
+const shownTab = (t: Tab): Tab => (t === "Dashboard" ? "Summary" : t);
 const TAB_ICON: Record<Tab, IconName> = { Summary: "overview", Files: "box", Chat: "users", Dashboard: "dashboards", Plan: "plan", Delivery: "delivery", Pending: "pending", UAT: "uat", "Reports & integrations": "reports", Archive: "archive" };
 
 /** What each tab's own activity log shows (Summary shows everything). */
@@ -67,6 +74,7 @@ export default function ProjectWorkspace() {
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [ind, setInd] = useState({ left: 0, width: 0 });
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { can, me } = useAuth();
   const customer = me?.account_type === "customer";
   const [p, setP] = useState<Project | null>(null);
@@ -102,11 +110,18 @@ export default function ProjectWorkspace() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
   useLayoutEffect(() => {
-    const place = () => { const el = tabRefs.current[tab]; if (el) setInd({ left: el.offsetLeft, width: el.offsetWidth }); };
+    const place = () => { const el = tabRefs.current[shownTab(tab)]; if (el) setInd({ left: el.offsetLeft, width: el.offsetWidth }); };
     place();
+    // on a narrow screen the tab bar scrolls: keep the open tab in view
+    tabRefs.current[shownTab(tab)]?.scrollIntoView({ block: "nearest", inline: "nearest" });
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
   }, [tab, p]);
+  useEffect(() => {
+    if (tab !== "Dashboard" || hier) return;
+    const t = setTimeout(() => document.getElementById("project-dashboard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+    return () => clearTimeout(t);
+  }, [tab, hier]);
   const [products, setProducts] = useState<Row[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -145,12 +160,12 @@ export default function ProjectWorkspace() {
   return (
     <>
       <div aria-hidden="true" className="mb-4 h-1.5 w-full rounded-full" style={{ background: `linear-gradient(90deg, ${hue}, color-mix(in srgb, ${hue} 12%, transparent))` }} />
-      <PageHeader title={`${p.code} · ${p.name}`} subtitle={`${p.status}${p.current_stage ? ` · Stage: ${p.current_stage}` : ""} · ${fmt(p.start_date)} → ${fmt(p.target_go_live)}`} actions={<><Link className="inline-flex h-10 items-center gap-1.5 rounded-btn border-[1.5px] border-line-strong bg-surface px-4 text-small font-medium text-fg transition-colors hover:bg-surface-2" href="/projects">← Projects</Link>{(p as { my_access?: string }).my_access === "view" && <span className="inline-flex h-10 items-center rounded-btn bg-surface-2 px-3 text-small font-medium text-fg-muted" title="You can see this project but not change it">View only</span>}{can("projects.share") && (p as { my_access?: string }).my_access !== "view" && <ShareProjectButton projectId={p.id} />}{can("projects:write") && (p as { my_access?: string }).my_access !== "view" && <Link className="inline-flex h-10 items-center gap-1.5 rounded-btn border-[1.5px] border-line-strong bg-surface px-4 text-small font-medium text-fg transition-colors hover:bg-surface-2" href={`/projects/${p.id}/edit`}>Edit project</Link>}{can("projects:write") && <ProjectImportButton projectId={p.id} onDone={() => window.location.reload()} />}<ProjectVersionsButton projectId={p.id} />{can("projects:read") && !customer && <button type="button" onClick={() => go({ hier: true })} className="inline-flex h-10 items-center gap-1.5 rounded-btn border-[1.5px] border-line-strong bg-surface px-4 text-small font-medium text-fg transition-colors hover:bg-surface-2"><Icon name="users" size={15} />Hierarchy</button>}</>} />
+      <PageHeader title={`${p.code} · ${p.name}`} subtitle={`${STATUS_LABEL[p.status as keyof typeof STATUS_LABEL] ?? p.status}${p.current_stage ? ` · Stage: ${p.current_stage}` : ""} · ${range(p.start_date, p.target_go_live)}`} actions={<>{(p as { my_access?: string }).my_access === "view" && <span className="inline-flex h-10 items-center rounded-btn bg-surface-2 px-3 text-small font-medium text-fg-muted" title="You can see this project but not change it">View only</span>}{can("projects.share") && (p as { my_access?: string }).my_access !== "view" && <ShareProjectButton projectId={p.id} />}{can("projects:write") && (p as { my_access?: string }).my_access !== "view" && <Link className="inline-flex h-10 items-center gap-1.5 rounded-btn border-[1.5px] border-line-strong bg-surface px-4 text-small font-medium text-fg transition-colors hover:bg-surface-2" href={`/projects/${p.id}/edit`}>Edit project</Link>}<HeaderMenu>{tabAllowed("Archive", can, customer) && <button type="button" role="menuitem" onClick={() => { if (unsaved.confirmLeave()) go({ tab: "Archive" }); }} className="inline-flex items-center gap-1.5 text-small font-medium text-fg"><Icon name={TAB_ICON.Archive} size={15} />Archive</button>}{can("projects:read") && !customer && <button type="button" role="menuitem" onClick={() => go({ hier: true })} className="inline-flex items-center gap-1.5 text-small font-medium text-fg"><Icon name="users" size={15} />Project team (hierarchy)</button>}{can("projects:write") && <ProjectImportButton projectId={p.id} onDone={() => window.location.reload()} />}<ProjectVersionsButton projectId={p.id} /><DeleteProjectButton project={{ id: String(p.id), code: String(p.code), name: String(p.name) }} variant="button" onDeleted={() => router.push("/projects")} /></HeaderMenu></>} />
       <ErrorBox message={error} />
       <div hidden={hier} className="mb-6 flex items-end gap-3 border-b border-line">
       <div className="relative flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden" role="tablist">
         <span aria-hidden="true" className="pointer-events-none absolute bottom-0 h-0.5 rounded-full transition-[left,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" style={{ left: ind.left, width: ind.width, opacity: ind.width ? 1 : 0, background: hue }} />
-        {TABS.filter((t) => tabAllowed(t, can, customer)).map((t) => <button key={t} ref={(el) => { tabRefs.current[t] = el; }} onClick={() => { if (unsaved.confirmLeave()) go({ tab: t }); }} role="tab" aria-selected={tab === t} className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-small transition-colors duration-150 ${tab === t ? "border-transparent font-semibold" : "border-transparent text-fg-muted hover:border-line hover:text-fg"}`}><Icon name={TAB_ICON[t]} size={15} />{t === "Delivery" ? "Delivered" : t}{t === "Chat" && tab !== "Chat" && chatUnread.unread > 0 && <span className={`ml-1 grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold ${chatUnread.mentions ? "bg-danger-solid text-white" : "bg-primary text-brand-on"}`} aria-label={`${chatUnread.unread} unread message${chatUnread.unread === 1 ? "" : "s"}${chatUnread.mentions ? `, ${chatUnread.mentions} tag you` : ""}`}>{chatUnread.unread > 99 ? "99+" : chatUnread.unread}</span>}</button>)}
+        {TABS.filter((t) => tabAllowed(t, can, customer) && !IN_MENU.includes(t)).map((t) => <button key={t} ref={(el) => { tabRefs.current[t] = el; }} onClick={() => { if (unsaved.confirmLeave()) go({ tab: t }); }} role="tab" aria-selected={shownTab(tab) === t} className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-small transition-colors duration-150 ${shownTab(tab) === t ? "border-transparent font-semibold" : "border-transparent text-fg-muted hover:border-line hover:text-fg"}`}><Icon name={TAB_ICON[t]} size={15} />{TAB_LABEL[t] ?? t}{t === "Chat" && tab !== "Chat" && chatUnread.unread > 0 && <span className={`ml-1 grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold ${chatUnread.mentions ? "bg-danger-solid text-white" : "bg-primary text-brand-on"}`} aria-label={`${chatUnread.unread} unread message${chatUnread.unread === 1 ? "" : "s"}${chatUnread.mentions ? `, ${chatUnread.mentions} tag you` : ""}`}>{chatUnread.unread > 99 ? "99+" : chatUnread.unread}</span>}</button>)}
       </div>
       {canAdd && <TabAdd tab={tab} />}
       </div>
@@ -163,10 +178,10 @@ export default function ProjectWorkspace() {
       )}
       {!hier && !tabAllowed(tab, can, customer) && <PermissionDenied title="This tab is not part of your access" description="Your account does not include this part of the project." />}
       {!hier && tabAllowed(tab, can, customer) && tab === "Chat" && <ChatTab projectId={id} />}
-      {!hier && tabAllowed(tab, can, customer) && tab === "Summary" && <ProjectSummary projectId={id} onTab={(t) => { if (unsaved.confirmLeave()) go({ tab: t as Tab }); }} onHierarchy={() => { if (unsaved.confirmLeave()) go({ hier: true }); }} />}
+      {!hier && tabAllowed("Summary", can, customer) && (tab === "Summary" || tab === "Dashboard") && <ProjectSummary projectId={id} onTab={(t) => { if (unsaved.confirmLeave()) go({ tab: t as Tab }); }} onHierarchy={() => { if (unsaved.confirmLeave()) go({ hier: true }); }} />}
       {!hier && tab === "Files" && <FilesTab projectId={id} />}
-      {!hier && tab === "Dashboard" && <Dashboards projectId={id} initialKind={initialKind} onTab={(t) => go({ tab: t as Tab })} products={scoped.length ? scoped : products} onChanged={loadKpi} />}
-      {!hier && tab === "Dashboard" && !customer && <div className="mt-5"><EffortPanel projectId={id} /></div>}
+      {!hier && (tab === "Summary" || tab === "Dashboard") && tabAllowed("Dashboard", can, customer) && <section id="project-dashboard" aria-label="Dashboard and reports" className="mt-8 scroll-mt-24 border-t border-line pt-6"><h2 className="mb-3 text-h3 font-semibold text-fg">Dashboard and reports</h2><Dashboards projectId={id} initialKind={initialKind} onTab={(t) => go({ tab: t as Tab })} products={scoped.length ? scoped : products} onChanged={loadKpi} /></section>}
+      {!hier && (tab === "Summary" || tab === "Dashboard") && !customer && <div className="mt-5"><EffortPanel projectId={id} /></div>}
       {!hier && tab === "Plan" && <PlanSection projectId={id} products={scoped.length ? scoped : products} onChanged={loadKpi} initialSub={planSub} onTab={(t) => { if (unsaved.confirmLeave()) go({ tab: t as Tab }); }} />}
       {!hier && tab === "Delivery" && <DeliveryTab projectId={id} onChanged={loadKpi} initialKind={sub} />}
       {!hier && tab === "Pending" && <PendingTab projectId={id} products={scoped.length ? scoped : products} onChanged={loadKpi} />}

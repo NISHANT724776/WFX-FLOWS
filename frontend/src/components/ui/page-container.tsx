@@ -1,5 +1,6 @@
 "use client";
 
+import RevealTitle from "@/components/motion/RevealTitle";
 import { m } from "motion/react";
 import { cn } from "@/lib/cn";
 import { fadeSlide, stagger } from "@/lib/motion";
@@ -11,8 +12,8 @@ export function PageContainer({ title, description, actions, breadcrumbs, childr
     <m.div variants={stagger(0.05)} initial="hidden" animate="show" className={cn("mx-auto w-full max-w-[1400px]", className)}>
       <m.header variants={fadeSlide} className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} className="mb-1.5 lg:hidden" /> /* the top bar shows it on wide screens */}
-          <h1 className="text-h1 font-semibold text-fg">{title}</h1>
+          {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} className="mb-1.5 sm:hidden" /> /* the top bar shows it from small screens up: only phones need it here */}
+          <RevealTitle text={title} className="text-h1 font-semibold text-fg" />
           {description && <p className="mt-1 max-w-2xl text-body text-fg-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

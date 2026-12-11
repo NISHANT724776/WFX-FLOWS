@@ -1,5 +1,6 @@
 "use client";
 
+import { markSignIn } from "@/components/BrandLoader";
 import { AlertTriangle, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,14 +67,14 @@ export default function LoginPage() {
     setBusy(true); setError(null);
     try {
       const r = await login(v.data.toLowerCase(), password, remember);
-      if ("mfaTicket" in r) { setTicket(r.mfaTicket); setCode(""); }
+      if ("mfaTicket" in r) { setTicket(r.mfaTicket); setCode(""); } else markSignIn();
     } catch (e) { fail(e); } finally { setBusy(false); }
   }
 
   async function verify(proof: { code?: string; backup_code?: string }) {
     if (!ticket) return;
     setBusy(true); setError(null);
-    try { await verifyMfa(ticket, proof); }
+    try { await verifyMfa(ticket, proof); markSignIn(); }
     catch (e) { fail(e); setCode(""); } finally { setBusy(false); }
   }
 

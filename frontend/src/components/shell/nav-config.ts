@@ -21,7 +21,7 @@ export type NavItem = {
 export type NavGroup = { group: string; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
-  { group: "Overview", items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard, keys: "G D", matchAny: ["/", "/dashboard", "/admin/dashboard", "/portal"], keywords: ["home", "overview", "kpi", "portal"] }] },
+  { group: "Overview", items: [{ href: "/", label: "Home", icon: LayoutDashboard, keys: "G D", matchAny: ["/", "/dashboard", "/admin/dashboard", "/portal"], keywords: ["dashboard", "overview", "kpi", "portal"] }] },
   { group: "Work", items: [{ href: "/my-tasks", label: "My tasks", icon: ListChecks, perm: "projects:read", keys: "G T", keywords: ["inbox", "assigned", "overdue", "due today", "my work"] }, { href: "/projects", label: "Projects", icon: FolderKanban, perm: "projects:read", keys: "G P", keywords: ["plan", "gantt", "tracker"] }, { href: "/customers", label: "Customer Hub", icon: Building2, perm: "master:read", keys: "G C", keywords: ["support", "implementation", "allocation", "workload", "departments", "support tasks"] }] },
   {
     group: "Data",
@@ -81,7 +81,7 @@ export const isActive = (item: NavItem, path: string) => {
 
 /** Breadcrumb trail for a path, built from the nav config. Ids in the path show as "Details". */
 export function crumbsFor(path: string): { label: string; href?: string }[] {
-  if (path === "/" || path === "/dashboard" || path === "/admin/dashboard" || path === "/portal") return [{ label: path === "/portal" ? "Portal" : "Dashboard" }];
+  if (path === "/" || path === "/dashboard" || path === "/admin/dashboard" || path === "/portal") return [{ label: path === "/portal" ? "Portal" : "Home" }];
   for (const g of NAV) for (const i of g.items) {
     const hits = (i.children ?? []).filter((c) => path === c.href || path.startsWith(c.href + "/")).sort((a, b) => b.href.length - a.href.length);  // the most specific child wins (/masters/calendars over /masters)
     for (const c of hits.slice(0, 1)) {

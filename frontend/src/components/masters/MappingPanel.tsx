@@ -14,6 +14,7 @@ import { api, ApiError, qs, type Page } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { spring } from "@/lib/motion";
 import type { Blocking, Location, Product } from "@/lib/masters";
+import { STATUS_LABEL } from "@/lib/planning";
 
 type Kind = "products" | "locations";
 type Item = (Product | Location) & { id: string };
@@ -142,7 +143,7 @@ export default function MappingPanel({ customerId, kind, canEdit, onChanged }: {
         description={`It stops being available for this customer's projects. You can undo this right after.`} onConfirm={async () => { if (confirm) await unmap(confirm); }} />
       <Dialog open={!!blocked} onOpenChange={(o) => !o && setBlocked(null)}>
         <DialogContent title="Still in use" description={blocked?.message} className="max-w-md">
-          <ul className="mb-4 divide-y divide-line rounded-card border border-line">{blocked?.projects.map((p) => <li key={p.id} className="flex justify-between px-3 py-2 text-small"><span className="font-medium">{p.name}</span><span className="text-fg-muted">{p.code} · {p.status}</span></li>)}</ul>
+          <ul className="mb-4 divide-y divide-line rounded-card border border-line">{blocked?.projects.map((p) => <li key={p.id} className="flex justify-between px-3 py-2 text-small"><span className="font-medium">{p.name}</span><span className="text-fg-muted">{p.code} · {STATUS_LABEL[p.status as keyof typeof STATUS_LABEL] ?? p.status}</span></li>)}</ul>
           <div className="flex justify-end"><Button onClick={() => setBlocked(null)}>OK</Button></div>
         </DialogContent>
       </Dialog>

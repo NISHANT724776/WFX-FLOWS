@@ -415,8 +415,8 @@ def _save_nodes(db: Session, owner, team_id: uuid.UUID | None, nodes: list[NodeI
     cust = o.customer_of(db) if team_id is None else None
     for uid in {n.user_id for n in nodes if n.user_id}:
         u = db.get(User, uid)
-        if u is None or (u.status != "ACTIVE" and uid not in old_people):
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only active users can be placed in the chart")
+        if u is None or (u.status not in ("ACTIVE", "PENDING") and uid not in old_people):  # draft people may be placed; approving them later keeps their box
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only active or draft users can be placed in the chart")
         if team_id is None and side == "customer" and (u.account_type != "customer" or u.customer_id != cust):
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, f"{u.full_name} is not a contact of this customer. The Customer tab holds the customer's own people.")
     if team_id is None:  # one person, one box: a second team is a membership link, not a copy of the person
@@ -630,9 +630,9 @@ def _snapshot(db: Session, owner, user: User, label: str | None, auto: bool, doc
 
 def _people(db: Session, o: Owner, side: str) -> list[dict]:
     """Who can be placed on this tab: the customer's own contacts on the Customer tab; WFX people (not customer contacts) on the WFX tab."""
-    q = select(User).where(User.status == "ACTIVE")
+    q = select(User).where(User.status.in_(("ACTIVE", "PENDING")))
     q = q.where(User.account_type == "customer", User.customer_id == o.customer_of(db)) if side == "customer" else q.where(User.account_type != "customer")
-    return [{"id": str(u.id), "name": u.full_name, "designation": u.designation} for u in db.scalars(q.order_by(func.lower(User.full_name)))]
+    return [{"id": str(u.id), "name": u.full_name, "designation": u.designation, "draft": u.status == "PENDING"} for u in db.scalars(q.order_by(func.lower(User.full_name)))]
 
 
 # ------------------------------------------------------------------------------------------------ the canvas, for any owner and either tab

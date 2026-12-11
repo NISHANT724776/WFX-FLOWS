@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core import passwords, sessions
 from app.core.audit import row_to_dict, write_audit
 from app.db.base import utcnow
-from app.core.deps import get_db, require, require_account_type
+from app.core.deps import current_user, get_db, require, require_account_type
 from app.core.security import MIN_PASSWORD_LENGTH, hash_password
 from app.models import Customer, MfaBackupCode, Project, Role, User, UserCustomerAccess, UserProjectAccess
 from app.schemas.common import ORMModel, Page
@@ -40,6 +40,7 @@ class UserOut(ORMModel):
     in_product_team: bool = False  # on the product team: full access, Administration included
     is_admin: bool = False  # full access: an admin account, a full-access designation, or the product team
     product_groups: Optional[list[str]] = None  # product-wise: the product groups whose work they may change (empty = all)
+    photo_url: Optional[str] = None
     status: str = "ACTIVE"
     mfa_enabled: bool = False
     must_change_password: bool = False
@@ -341,3 +342,45 @@ def admin_mfa_reset(user_id: uuid.UUID, db: Session = Depends(get_db), actor: Us
     write_audit(db, actor, "mfa_reset", "user", user.id, after={"by": str(actor.id), "sessions_ended": ended})
     db.commit()
     return {"ok": True, "sessions_ended": ended}
+
+
+# ------------------------------------------------------------------------------------------------ profile picture
+def _photo_target(db: Session, actor: User, user_id: uuid.UUID) -> User:
+    """Anyone may change their own picture; people who manage users may change anyone's (an Admin's only by an Admin)."""
+    u = db.get(User, user_id)
+    if u is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    if u.id != actor.id and ("users:write" not in actor.permission_codes or (u.is_admin and not actor.is_admin)):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can change only your own picture")
+    return u
+
+
+@router.put("/{user_id}/photo", response_model=UserOut)
+async def set_photo(user_id: uuid.UUID, file: UploadFile = File(...), db: Session = Depends(get_db), actor: User = Depends(current_user)):
+    from app.core import photos
+    u = _photo_target(db, actor, user_id)
+    data, ext = await photos.read_image(file)
+    u.photo = photos.replace(u.photo, data, ext)
+    write_audit(db, actor, "update", "user_photo", u.id, after={"photo": True})
+    db.commit()
+    db.refresh(u)
+    return u
+
+
+@router.delete("/{user_id}/photo", response_model=UserOut)
+def remove_photo(user_id: uuid.UUID, db: Session = Depends(get_db), actor: User = Depends(current_user)):
+    from app.core import photos
+    u = _photo_target(db, actor, user_id)
+    photos.remove(u.photo)
+    u.photo = None
+    write_audit(db, actor, "update", "user_photo", u.id, after={"photo": False})
+    db.commit()
+    db.refresh(u)
+    return u
+
+
+@router.get("/{user_id}/photo")
+def get_photo(user_id: uuid.UUID, db: Session = Depends(get_db), _: User = Depends(current_user)):
+    from app.core import photos
+    u = db.get(User, user_id)
+    return photos.serve(u.photo if u else None)

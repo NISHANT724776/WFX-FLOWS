@@ -52,7 +52,7 @@ def _milestones(snap: metrics.Snapshot) -> dict[str, Any]:
     open_future = sorted([i for i in ms if not i["closed"] and i["finish"] and i["finish"] >= snap.as_of], key=lambda i: i["finish"])
     nxt = open_future[0] if open_future else None
     return {"total": len(ms), "done": sum(1 for i in ms if i["closed"]), "overdue": sum(1 for i in ms if i["overdue"]), "upcoming": len(open_future),
-            "next": {"title": nxt["title"], "date": nxt["finish"].isoformat(), "days": (nxt["finish"] - snap.as_of).days} if nxt else None}
+            "next": {"id": nxt["id"], "type": nxt["type"], "title": nxt["title"], "date": nxt["finish"].isoformat(), "days": (nxt["finish"] - snap.as_of).days} if nxt else None}
 
 
 def _revised_twice(db: Session, project_id: uuid.UUID) -> int:
@@ -128,13 +128,13 @@ def project_insight(db: Session, snap: metrics.Snapshot, with_radar: bool = True
     elif share > LATE_SHARE_RED or (days_to_go is not None and days_to_go < 0 and open_total):
         light = "red"
         if share > LATE_SHARE_RED:
-            reasons.append(f"{delayed} of {open_total} open items are late ({round(share * 100)}%, red above {round(LATE_SHARE_RED * 100)}%).")
+            reasons.append(f"{delayed} of {open_total} open items (plan, trackers, specs, integrations) are late ({round(share * 100)}%, red above {round(LATE_SHARE_RED * 100)}%).")
         if days_to_go is not None and days_to_go < 0 and open_total:
             reasons.append(f"The go-live date passed {-days_to_go} day(s) ago and {open_total} items are still open.")
     elif delayed or snap.proposed:
         light = "amber"
         if delayed:
-            reasons.append(f"{delayed} of {open_total} open items are late ({round(share * 100)}%).")
+            reasons.append(f"{delayed} of {open_total} open items (plan, trackers, specs, integrations) are late ({round(share * 100)}%).")
         if snap.proposed:
             reasons.append(f"{len(snap.proposed)} date change(s) are waiting for approval.")
     else:
@@ -186,7 +186,8 @@ def project_insight(db: Session, snap: metrics.Snapshot, with_radar: bool = True
                   "ageing": dl["ageing"], "by_product": dl["by_product"]},
         "radar": radar,
         "timeline": {"start": min(starts) if starts else None, "end": max(ends + ([p.target_go_live.isoformat()] if p.target_go_live else [])) if (ends or p.target_go_live) else None,
-                     "phases": [{"label": r["label"], "start": r["start"], "end": r["end"], "state": r["state"], "pct": r["pct"]} for r in phases[:14]],
+                     "phases": [{"label": f"{r['label']} ({r['area']})" if r.get("kind") == "events" and r.get("area") else r["label"],
+                                 "start": r["start"], "end": r["end"], "state": r["state"], "pct": r["pct"]} for r in phases[:14]],
                      "stars": [{"title": s["title"], "date": s["date"]} for r in ov["rows"] for s in r["stars"] if s["date"]][:30]},
     }
 

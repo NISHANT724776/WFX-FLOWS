@@ -9,12 +9,13 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
+import { dayLong, time } from "@/lib/dates";
 
 export type Msg = { id: string; at: string; author: { id: string | null; name: string }; body: string; mentions: { id: string; name: string }[]; mine: boolean; deleted: boolean };
 type Person = { id: string; name: string; designation: string | null };
 const initials = (n: string) => n.split(" ").map((x) => x[0]).slice(0, 2).join("").toUpperCase();
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+const day = (iso: string) => dayLong(iso);
+const hhmm = (iso: string) => time(iso);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A message body with each tagged name picked out. */

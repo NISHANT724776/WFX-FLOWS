@@ -4,6 +4,7 @@ import { Trash2, X } from "lucide-react";
 import { useState } from "react";
 import type { Status } from "@/lib/plan";
 import type { Member } from "./PlanGrid";
+import { Input } from "@/components/ui/form";
 
 /** Appears when tasks are ticked in the plan: one change applied to all of them, then it can be undone. */
 export function BulkBar({ count, statuses, team, onStatus, onResponsible, onFinish, onDelete, onClear }: {
@@ -21,7 +22,7 @@ export function BulkBar({ count, statuses, team, onStatus, onResponsible, onFini
         <option value="">Add responsible…</option>{team.filter((m) => m.assignable).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
       </select>
       <label className="flex items-center gap-1.5 text-small"><span className="sr-only sm:not-sr-only">Finish by</span>
-        <input type="date" aria-label="Planned finish date for the selected tasks" value={date} onChange={(e) => { setDate(e.target.value); if (e.target.value) { onFinish(e.target.value); setDate(""); } }} className="h-9 rounded-full border-0 bg-white/15 px-3 text-small text-white outline-none [color-scheme:dark] hover:bg-white/25" /></label>
+        <Input type="date" aria-label="Planned finish date for the selected tasks" value={date} onChange={(e) => { setDate(e.target.value); if (e.target.value) { onFinish(e.target.value); setDate(""); } }} className="h-9 rounded-full border-0 bg-white/15 px-3 text-small text-white outline-none [color-scheme:dark] hover:bg-white/25" /></label>
       <button type="button" onClick={onDelete} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3 text-small transition-colors hover:bg-danger-solid"><Trash2 className="size-4" aria-hidden="true" />Delete</button>
       <button type="button" onClick={onClear} aria-label="Clear the selection" title="Clear (Esc)" className="grid size-9 place-items-center rounded-full transition-colors hover:bg-white/20"><X className="size-4" aria-hidden="true" /></button>
     </div>

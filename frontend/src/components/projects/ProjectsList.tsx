@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, Bookmark, LayoutGrid, List, Plus, Search, X } from "lucide-react";
+import DeleteProjectButton from "@/components/projects/DeleteProject";
+import { AlertTriangle, Bookmark, Copy, LayoutGrid, List, Plus, Save, Search, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -15,6 +16,7 @@ import { api, qs, type Page, type Row } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { projectColor } from "@/lib/project-color";
 import { STATUS_LABEL, STATUS_TONE, type OwnerOpt, type ProjectRow } from "@/lib/planning";
+import { date, range } from "@/lib/dates";
 
 type Filters = { q: string; customer_id: string; owner_id: string; status: string; go_live_from: string; go_live_to: string; needs_review: boolean };
 const NONE: Filters = { q: "", customer_id: "", owner_id: "", status: "", go_live_from: "", go_live_to: "", needs_review: false };
@@ -24,7 +26,7 @@ const store = (k: string, v?: string): string | null => { try { if (v === undefi
 function DaysBadge({ p }: { p: ProjectRow }) {
   if (p.days_to_go_live === undefined || p.days_to_go_live === null) return null;
   const d = p.days_to_go_live;
-  if (p.status === "CLOSED") return <Badge>closed</Badge>;
+  if (p.status === "CLOSED") return <Badge>Closed</Badge>;
   if (d < 0) return <Badge tone="danger">{-d} day{d === -1 ? "" : "s"} past go-live</Badge>;
   if (d === 0) return <Badge tone="warning">Go-live today</Badge>;
   return <Badge tone={d <= 30 ? "warning" : "info"}>{d} day{d === 1 ? "" : "s"} to go-live</Badge>;
@@ -50,7 +52,6 @@ export default function ProjectsList() {
   const [fix, setFix] = useState<{ count: number; items: { id: string; code: string; name: string; notes: string }[] } | null>(null);
   const [fixOpen, setFixOpen] = useState(false);
   const size = 12;
-
   useEffect(() => { setView(store("wfx_projects_view") === "table" ? "table" : "cards"); try { setSaved(JSON.parse(store("wfx_projects_filters") ?? "[]")); } catch { setSaved([]); } }, []);
   useEffect(() => { const t = setTimeout(() => { setQd(f.q); setPage(1); }, 250); return () => clearTimeout(t); }, [f.q]);
   useEffect(() => {
@@ -72,6 +73,54 @@ export default function ProjectsList() {
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => { setF((x) => ({ ...x, [k]: v })); setPage(1); };
   const persist = (list: typeof saved) => { setSaved(list); store("wfx_projects_filters", JSON.stringify(list)); };
   const pages = data ? Math.max(1, Math.ceil(data.total / size)) : 1;
+  const [copyBusy, setCopyBusy] = useState<string | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [fresh, setFresh] = useState<string | null>(null);
+
+  /** Copy: the new Draft card (or row) appears right after the original; it stays an unsaved copy until Save. */
+  async function copy(p: ProjectRow) {
+    setCopyBusy(p.id);
+    try {
+      const c = await api<ProjectRow>(`/projects/${p.id}/copy`, { method: "POST" });
+      setData((d) => d && { ...d, total: d.total + 1, items: d.items.flatMap((x) => (x.id === p.id ? [x, c] : [x])) });
+      setNames((n) => ({ ...n, [c.id]: c.name }));
+      setFresh(c.id);
+      toast.success(`${p.code} copied as ${c.code}. Check the name, then Save to keep it.`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not copy the project"); }
+    finally { setCopyBusy(null); }
+  }
+  async function saveCopy(p: ProjectRow) {
+    const name = (names[p.id] ?? p.name).trim();
+    if (!name) { toast.error("Give the project a name"); return; }
+    setCopyBusy(p.id);
+    try {
+      const c = await api<ProjectRow>(`/projects/${p.id}/copy/save`, { method: "POST", body: { name } });
+      setData((d) => d && { ...d, items: d.items.map((x) => (x.id === p.id ? c : x)) });
+      toast.success(`${c.code} saved as a Draft project`);
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not save the copy"); }
+    finally { setCopyBusy(null); }
+  }
+  async function discardCopy(p: ProjectRow) {
+    setCopyBusy(p.id);
+    try {
+      await api(`/projects/${p.id}/copy`, { method: "DELETE" });
+      setData((d) => d && { ...d, total: d.total - 1, items: d.items.filter((x) => x.id !== p.id) });
+      toast.success("Copy discarded");
+    } catch (e) { toast.error(e instanceof Error ? e.message : "Could not discard the copy"); }
+    finally { setCopyBusy(null); }
+  }
+  const nameInput = (p: ProjectRow, cls = "") => <Input aria-label={`Name of the copy ${p.code}`} autoFocus={fresh === p.id} value={names[p.id] ?? p.name} maxLength={200} onChange={(e) => setNames((n) => ({ ...n, [p.id]: e.target.value }))} onKeyDown={(e) => { if (e.key === "Enter") void saveCopy(p); }} className={cls} />;
+  const copyActions = (p: ProjectRow) => (
+    <span className="flex items-center gap-1.5">
+      <Button size="sm" loading={copyBusy === p.id} onClick={() => void saveCopy(p)}><Save className="size-4" aria-hidden="true" />Save</Button>
+      <Button size="sm" variant="ghost" disabled={copyBusy === p.id} onClick={() => void discardCopy(p)} className="text-danger"><Trash2 className="size-4" aria-hidden="true" />Discard</Button>
+    </span>
+  );
+  const copyButton = (p: ProjectRow, label = true) => canCreate && !p.copy_pending && (
+    <button type="button" disabled={copyBusy === p.id} onClick={() => void copy(p)} aria-label={`Copy ${p.code}`} title="Copy this project into a new Draft"
+      className="inline-flex items-center gap-1 text-small font-medium text-brand-fg hover:underline focus-visible:outline-none focus-visible:underline disabled:opacity-50"><Copy className="size-3.5" aria-hidden="true" />{label && "Copy"}</button>
+  );
+
 
   return (
     <PageContainer title="Projects" description="Every implementation, with its customer, owner, products and dates." actions={canCreate && <Link href="/projects/new" className="inline-flex h-9 items-center gap-2 rounded-ctl bg-brand px-4 text-body font-medium text-brand-on shadow-soft hover:brightness-110 focus-visible:outline-none focus-visible:shadow-glow"><Plus className="size-4" aria-hidden="true" />New project</Link>}>
@@ -110,20 +159,27 @@ export default function ProjectsList() {
           <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {data.items.map((p) => (
               <StaggerItem key={p.id}>
-                <div style={{ borderColor: `color-mix(in srgb, ${projectColor(p.id)} 38%, var(--line))`, background: `linear-gradient(180deg, color-mix(in srgb, ${projectColor(p.id)} 9%, var(--surface)) 0%, var(--surface) 62%)` }} className="relative flex h-full flex-col gap-3 overflow-hidden rounded-card border bg-surface p-4 pt-5 shadow-card transition-[transform,box-shadow] duration-[var(--dur-base)] hover:-translate-y-0.5 hover:shadow-pop">
+                <div data-grow={p.copy_pending ? undefined : projectColor(p.id)} style={{ borderColor: `color-mix(in srgb, ${projectColor(p.id)} 38%, var(--line))`, background: `linear-gradient(180deg, color-mix(in srgb, ${projectColor(p.id)} 9%, var(--surface)) 0%, var(--surface) 62%)` }} className={`${p.copy_pending ? "" : "wfx-tilt "}relative flex h-full flex-col gap-3 overflow-hidden rounded-card border bg-surface p-4 pt-5 shadow-card transition-[transform,box-shadow] duration-[var(--dur-base)] hover:-translate-y-0.5 hover:shadow-pop ${p.copy_pending ? "border-2 border-dashed" : ""}`}>
                   <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: projectColor(p.id) }} />
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0"><Link href={`/projects/${p.id}`} className="block truncate text-body font-semibold text-fg hover:text-brand-fg focus-visible:outline-none focus-visible:underline">{p.name}</Link><div className="text-caption text-fg-muted"><b className="font-semibold" style={{ color: projectColor(p.id) }}>{p.code}</b> · {p.customer_name}</div></div>
-                    <Badge tone={STATUS_TONE[p.status] ?? "neutral"}>{STATUS_LABEL[p.status] ?? p.status}</Badge>
+                    <div className="min-w-0 flex-1">{p.copy_pending ? nameInput(p) : <Link href={`/projects/${p.id}`} className="block truncate text-body font-semibold text-fg hover:text-brand-fg focus-visible:outline-none focus-visible:underline">{p.name}</Link>}<div className="mt-0.5 text-caption text-fg-muted"><b className="font-semibold" style={{ color: projectColor(p.id) }}>{p.code}</b> · {p.customer_name}</div></div>
+                    <span className="flex shrink-0 flex-col items-end gap-1"><Badge tone={STATUS_TONE[p.status] ?? "neutral"}>{STATUS_LABEL[p.status] ?? p.status}</Badge>{p.copy_pending && <Badge tone="warning">Unsaved copy</Badge>}</span>
                   </div>
                   <Chips p={p} />
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 text-small">
-                    <span className="text-fg-muted tabular">{p.start_date ?? "?"} to {p.go_live_date ?? "?"}</span><DaysBadge p={p} />
+                    <span className="text-fg-muted tabular">{range(p.start_date, p.go_live_date)}</span><DaysBadge p={p} />
                   </div>
+                  {p.copy_pending ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+                    <span className="text-small text-fg-muted">Copied from {p.copied_from ? <b className="font-semibold text-fg">{p.copied_from.code}</b> : "a project"}</span>
+                    {copyActions(p)}
+                  </div>
+                  ) : (
                   <div className="flex items-center justify-between border-t border-line pt-2">
-                    {p.owner_name ? <span className="flex items-center gap-2 text-small"><Avatar name={p.owner_name} size="sm" />{p.owner_name}</span> : <span className="text-small text-fg-subtle">{p.needs_review ? "No owner" : ""}</span>}
-                    <span className="flex items-center gap-2">{p.needs_review && <Badge tone="warning" title={p.review_notes ?? undefined}>needs review</Badge>}{can("projects:write") && <Link href={`/projects/${p.id}/edit`} className="text-small font-medium text-brand-fg hover:underline">Edit</Link>}</span>
+                    {p.owner_name ? <span className="flex items-center gap-2 text-small"><Avatar name={p.owner_name} src={p.owner_photo_url} size="sm" />{p.owner_name}</span> : <span className="text-small text-fg-subtle">{p.needs_review ? "No owner" : ""}</span>}
+                    <span className="flex items-center gap-2">{p.needs_review && <Badge tone="warning" title={p.review_notes ?? undefined}>needs review</Badge>}{copyButton(p)}{can("projects:write") && <Link href={`/projects/${p.id}/edit`} className="text-small font-medium text-brand-fg hover:underline">Edit</Link>}<DeleteProjectButton project={p} variant="icon" onDeleted={() => void load()} /></span>
                   </div>
+                  )}
                 </div>
               </StaggerItem>
             ))}
@@ -131,17 +187,18 @@ export default function ProjectsList() {
         ) : (
           <div className="overflow-x-auto rounded-card border border-line">
             <table className="w-full min-w-[56rem] text-small">
-              <thead className="bg-surface-2"><tr>{["Code", "Name", "Customer", "Owner", "Products", "Start", "Go-live", "", "Status"].map((h, i) => <th key={i} scope="col" className="px-3 py-2 text-left font-semibold">{h}</th>)}</tr></thead>
+              <thead className="bg-surface-2"><tr>{["Code", "Name", "Customer", "Owner", "Products", "Start", "Go-live", "", "Status", ...(canCreate ? [""] : [])].map((h, i) => <th key={i} scope="col" className="px-3 py-2 text-left font-semibold">{h}</th>)}</tr></thead>
               <tbody>{data.items.map((p) => (
-                <tr key={p.id} className="border-t border-line hover:bg-surface-2">
+                <tr key={p.id} data-href={p.copy_pending ? undefined : `/projects/${p.id}`} data-pill={`Open ${p.code}`} className={`border-t border-line ${p.copy_pending ? "bg-warning-soft/60" : "wfx-row hover:bg-surface-2"}`}>
                   <td className="px-3 py-2 font-medium"><Link href={`/projects/${p.id}`} className="text-brand-fg hover:underline">{p.code}</Link></td>
-                  <td className="px-3 py-2">{p.name}{p.needs_review && <AlertTriangle className="ml-1.5 inline size-3.5 text-warning" aria-label="Needs review" />}</td>
+                  <td className="px-3 py-2">{p.copy_pending ? <div className="min-w-56">{nameInput(p, "h-8")}<div className="mt-0.5 text-caption text-fg-muted">Unsaved copy of {p.copied_from?.code ?? "a project"}</div></div> : p.name}{p.needs_review && <AlertTriangle className="ml-1.5 inline size-3.5 text-warning" aria-label="Needs review" />}</td>
                   <td className="px-3 py-2 text-fg-muted">{p.customer_name}</td>
-                  <td className="px-3 py-2">{p.owner_name ? <span className="flex items-center gap-1.5"><Avatar name={p.owner_name} size="sm" />{p.owner_name}</span> : <span className="text-fg-subtle">None</span>}</td>
+                  <td className="px-3 py-2">{p.owner_name ? <span className="flex items-center gap-1.5"><Avatar name={p.owner_name} src={p.owner_photo_url} size="sm" />{p.owner_name}</span> : <span className="text-fg-subtle">None</span>}</td>
                   <td className="px-3 py-2"><Chips p={p} /></td>
-                  <td className="px-3 py-2 tabular">{p.start_date ?? ""}</td><td className="px-3 py-2 tabular">{p.go_live_date ?? ""}</td>
+                  <td className="whitespace-nowrap px-3 py-2 tabular">{date(p.start_date)}</td><td className="whitespace-nowrap px-3 py-2 tabular">{date(p.go_live_date)}</td>
                   <td className="px-3 py-2"><DaysBadge p={p} /></td>
                   <td className="px-3 py-2"><Badge tone={STATUS_TONE[p.status] ?? "neutral"}>{STATUS_LABEL[p.status] ?? p.status}</Badge></td>
+                  {canCreate && <td className="whitespace-nowrap px-3 py-2 text-right">{p.copy_pending ? copyActions(p) : <span className="inline-flex items-center gap-3">{copyButton(p)}<DeleteProjectButton project={p} variant="icon" onDeleted={() => void load()} /></span>}</td>}
                 </tr>))}</tbody>
             </table>
           </div>

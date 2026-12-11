@@ -74,7 +74,7 @@ def _names(db: Session, ids) -> dict:
 
 
 def _person(u: User | None) -> dict | None:
-    return {"id": str(u.id), "name": u.full_name, "designation": u.designation, "status": u.status} if u else None
+    return {"id": str(u.id), "name": u.full_name, "designation": u.designation, "status": u.status, "photo_url": u.photo_url} if u else None
 
 
 def resolve(db: Session, customer_id: uuid.UUID, rows: list[CustomerDepartment]) -> dict:
@@ -198,7 +198,7 @@ def list_customers(engagement: Optional[str] = None, support_type: Optional[str]
             continue
         cnt = counts.get((c.id, None), {})
         people = _key_people(db, c.id, mine, key_roles)
-        items.append({"id": str(c.id), "code": c.code, "name": c.name, "engagement": c.engagement, "support_type": c.support_type,
+        items.append({"id": str(c.id), "code": c.code, "name": c.name, "photo_url": f"/api/v1/customers/{c.id}/photo?v={c.photo[:8]}" if c.photo else None, "engagement": c.engagement, "support_type": c.support_type,
                       "report_priority": c.report_priority, "people": people,
                       "user_count": len({u["id"] for p in people for u in p["users"]}),
                       "departments": [{"name": depts.get(r.department_id, "?"), "engagement": r.engagement, "support_type": r.support_type} for r in mine],
@@ -215,7 +215,7 @@ def _key_people(db: Session, customer_id: uuid.UUID, rows: list[CustomerDepartme
         ids = list(dict.fromkeys([v[r.id][0] for v in res.values() if r.id in v] + ([whole[r.id]] if r.id in whole else [])))
         if ids:
             names = _names(db, ids)
-            users = [{"id": str(i), "name": names[i].full_name, "designation": names[i].designation} for i in ids if i in names]
+            users = [{"id": str(i), "name": names[i].full_name, "designation": names[i].designation, "photo_url": names[i].photo_url} for i in ids if i in names]
             out.append({"role_id": str(r.id), "code": r.code, "role": r.name, "names": [u["name"] for u in users], "users": users})
     return out
 
@@ -347,8 +347,8 @@ class SlotsIn(BaseModel):
 
 def _check_person(db: Session, uid: uuid.UUID, customer_id: uuid.UUID | None) -> None:
     u = db.get(User, uid)
-    if u is None or u.status != "ACTIVE":
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only active users can be allocated")
+    if u is None or u.status not in ("ACTIVE", "PENDING"):  # a draft person (from the allocation sheet, not yet approved) may hold a slot; they just cannot sign in
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Only active or draft users can be allocated")
     if u.account_type == "customer" and u.customer_id != customer_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "A customer's own people can only be allocated to that customer")
 

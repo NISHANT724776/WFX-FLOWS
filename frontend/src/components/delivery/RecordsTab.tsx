@@ -12,6 +12,7 @@ import { fmt, today, type Status } from "@/lib/plan";
 import { FlexFields } from "@/components/project/WorkItemDrawer";
 import { BY_SLUG, BY_TYPE, type KindConfig, type Rec, type RefKind, type Suggestion } from "@/lib/records";
 import { BodyPortal } from "@/components/ui/portal";
+import { STATE_COLOR as SC, TRACK_COLOR } from "@/lib/status-colors";
 
 type Facets = Record<string, { value: string | null; count: number }[]>;
 const SIZE = 50;
@@ -279,7 +280,7 @@ export function RecordDrawer({ projectId, start, onClose, onChanged, onOpen }: {
 }
 
 function Lifecycle({ stages }: { stages: NonNullable<Rec["stages"]> }) {
-  const color = { done: "#3e7a5c", late: "#a8403c", upcoming: "#94a3b8", none: "#e2e8f0" } as const;
+  const color = { done: SC.done, late: SC.overdue, upcoming: SC.upcoming, none: TRACK_COLOR } as const;
   return (
     <div className="mb-4">
       <div className="flex items-start">

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Geist_Mono, Poppins } from "next/font/google";
+import { Geist_Mono, Inter } from "next/font/google";
 import Providers from "@/components/Providers";
 import { AuthProvider } from "@/lib/auth";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
-const poppins = Poppins({ variable: "--font-poppins", weight: ["300", "400", "500", "600", "700"], subsets: ["latin"], display: "swap" });
+// Inter: built for screens, with even-width figures, so tables and numbers line up
+const inter = Inter({ variable: "--font-ui", subsets: ["latin"], display: "swap" });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // suppressHydrationWarning: the init script sets the light / dark class before React hydrates
-    <html lang="en" suppressHydrationWarning className={`${poppins.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${geistMono.variable} h-full antialiased`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

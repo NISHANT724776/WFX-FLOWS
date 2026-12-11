@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
+import { dateShort, weekday, weekdayOnly } from "@/lib/dates";
 
 type Row = {
   work_item_id: string; project_id: string; project_code: string; project_name: string; title: string; status: string | null;
@@ -28,7 +29,7 @@ const isWeekend = (iso: string) => { const g = utc(iso).getUTCDay(); return g ==
 /** "30 Nov – 6 Dec 2026"; the year is shown once unless the week spans two years */
 function range(lo: string, hi: string): string {
   const a = utc(lo), b = utc(hi);
-  const dm = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  const dm = (d: Date) => dateShort(d);
   return a.getUTCFullYear() === b.getUTCFullYear() ? `${dm(a)} – ${dm(b)} ${b.getUTCFullYear()}` : `${dm(a)} ${a.getUTCFullYear()} – ${dm(b)} ${b.getUTCFullYear()}`;
 }
 /** a typed value as hours, or null when it is not a usable number */
@@ -143,7 +144,7 @@ export default function Timesheet() {
       {missing.length > 0 && sheet.rows.length > 0 && (
         <p className="flex items-start gap-2 rounded-ctl bg-warning-soft px-3 py-2 text-small text-warning">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>Logging time is required: nothing is logged yet for {missing.map((d) => utc(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })).join(", ")}.</span>
+          <span>Logging time is required: nothing is logged yet for {missing.map((d) => weekday(utc(d))).join(", ")}.</span>
         </p>
       )}
 
@@ -157,7 +158,7 @@ export default function Timesheet() {
                 <th scope="col" className="sticky left-0 z-10 min-w-[220px] bg-surface px-4 py-2.5">Task</th>
                 {sheet.days.map((d) => (
                   <th key={d} scope="col" className={cn("w-[72px] px-1 py-2.5 text-center", isWeekend(d) && "bg-surface-2 text-fg-subtle", d === today && "text-primary")}>
-                    <span className="block">{utc(d).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })}</span>
+                    <span className="block">{weekdayOnly(utc(d))}</span>
                     <span className="block font-normal normal-case tracking-normal">{utc(d).getUTCDate()}</span>
                   </th>
                 ))}

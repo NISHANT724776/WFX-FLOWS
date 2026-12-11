@@ -84,7 +84,7 @@ def customer_recipients(db: Session, customer: Customer | None) -> list[str]:
     from app.core import project_tree as pt
 
     tree_ids = set()
-    for pid in db.scalars(select(Project.id).where(Project.customer_id == customer.id, Project.status.in_(("DRAFT", "ACTIVE", "ON_HOLD")))):
+    for pid in db.scalars(select(Project.id).where(Project.customer_id == customer.id, Project.status.in_(("DRAFT", "ACTIVE", "ON_HOLD")), Project.copy_pending.is_(False))):
         tree_ids |= pt.side_people(db, pid, "customer")  # the customer side of each project's tree
     if tree_ids:
         out += [u.email.strip().lower() for u in db.scalars(select(User).where(User.id.in_(tree_ids), User.status == "ACTIVE").order_by(User.full_name)) if _real(u.email)]

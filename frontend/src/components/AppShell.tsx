@@ -1,5 +1,8 @@
 "use client";
 
+import BrandLoader, { takeSignIn } from "@/components/BrandLoader";
+import NavLoader from "@/components/NavLoader";
+import MotionEffects from "@/components/motion/MotionEffects";
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -10,7 +13,6 @@ import { crumbsFor } from "@/components/shell/nav-config";
 import { PageTransition } from "@/components/shell/PageTransition";
 import { ShortcutsModal, useShortcuts } from "@/components/shell/Shortcuts";
 import { Topbar } from "@/components/shell/Topbar";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ToastProvider } from "@/components/ui/toast";
 import { UnsavedProvider } from "@/components/Unsaved";
 import { PermissionDenied } from "@/components/ui/states";
@@ -31,7 +33,7 @@ function store(key: string, value?: string): string | null {
 
 /** Sidebar, top bar, command palette and shortcuts around every signed-in page. It stays mounted while pages change. */
 export default function AppShell({ children }: { children: React.ReactNode }) {
-  const { me, loading, gate, endReason, can } = useAuth();
+  const { me, loading, offline, gate, endReason, can, reload } = useAuth();
   const router = useRouter();
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -42,13 +44,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   // not signed in (or just signed out): go to sign-in and come back to this page afterwards
   useEffect(() => {
-    if (loading || me) return;
+    if (loading || me || offline) return;
     const back = path + window.location.search;
     const q = new URLSearchParams();
     if (endReason && endReason !== "logout") q.set("reason", endReason);
     if (endReason !== "logout" && back !== "/") q.set("returnTo", back);
     router.replace(`/login${q.size ? `?${q}` : ""}`);
-  }, [loading, me, endReason, path, router]);
+  }, [loading, me, offline, endReason, path, router]);
   // a step that must come first: choose your own password, or set up two-step verification
   useEffect(() => {
     if (!me) return;
@@ -57,18 +59,27 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [me, gate, path, router]);
   useEffect(() => { setCollapsed(store("wfx_nav_collapsed") === "1"); }, []);
   useEffect(() => { setDrawer(false); }, [path]); // a page change closes the mobile drawer
+  // right after signing in: the full welcome (greeting, who is signed in) for a moment; every other load shows only the dial
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => { if (takeSignIn()) setWelcome(true); }, []);
+  useEffect(() => {
+    if (!welcome) return;
+    const end = () => setWelcome(false);
+    const t = setTimeout(end, 1500);
+    // a click or a key skips it
+    window.addEventListener("pointerdown", end); window.addEventListener("keydown", end);
+    return () => { clearTimeout(t); window.removeEventListener("pointerdown", end); window.removeEventListener("keydown", end); };
+  }, [welcome]);
 
   const toggle = useCallback(() => setCollapsed((c) => { store("wfx_nav_collapsed", c ? "0" : "1"); return !c; }), []);
   const openPalette = useCallback(() => { setPaletteLoaded(true); setPalette(true); }, []);
   const openHelp = useCallback(() => setHelp(true), []);
   useShortcuts({ onPalette: openPalette, onHelp: openHelp, onToggleSidebar: toggle });
 
+  if (!loading && !me && offline) return <ServerUnreachable onRetry={() => void reload()} />;
   if (loading || !me) {
     return (
-      <div className="flex min-h-screen bg-app" role="status" aria-label="Loading">
-        <div className="hidden w-[248px] shrink-0 space-y-3 border-r border-line bg-surface p-4 lg:block"><Skeleton className="h-9 w-32" />{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-9 w-full" />)}</div>
-        <div className="flex-1 p-6"><Skeleton className="mb-6 h-9 w-56" /><Skeleton className="h-64 w-full" /></div>
-      </div>
+      <BrandLoader full={welcome} delayed={!welcome} />
     );
   }
 
@@ -77,6 +88,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen bg-app text-fg">
         <TableColumns />
         <a href="#main" className="sr-only z-[var(--z-toast)] rounded-ctl bg-brand px-3 py-2 text-brand-on focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Skip to content</a>
+        <NavLoader />
+        <MotionEffects />
+        {welcome && <BrandLoader full />}
         <div key={path} className="wfx-progress pointer-events-none fixed inset-x-0 top-0 z-[var(--z-toast)] h-0.5 brand-gradient print:hidden" aria-hidden="true" />
         <Sidebar path={path} collapsed={collapsed} onToggle={toggle} />
         <MobileNav open={drawer} onOpenChange={setDrawer} path={path} />
@@ -84,7 +98,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Topbar crumbs={crumbsFor(path)} onMenu={() => setDrawer(true)} onSearch={openPalette} />
           <main id="main" tabIndex={-1} className="flex-1 px-3 pb-6 pt-4 outline-none lg:px-6 print:p-0">
             {/* the white card the existing screens were built for; new screens can use PageContainer inside it */}
-            <div className="rise min-h-full overflow-x-auto rounded-[28px] border-[1.5px] border-card-edge bg-[var(--bg-shell)] px-5 py-5 shadow-card backdrop-blur-[18px] lg:rounded-[var(--r-shell)] lg:px-6 lg:py-8 print:rounded-none print:border-0 print:bg-transparent print:p-0 print:shadow-none">
+            <div className="rise min-h-full overflow-x-auto px-1 py-2 lg:px-2 lg:py-3 print:p-0">
               <PageTransition path={path}>{me && denied(path, can, me.account_type) ? <PermissionDenied {...denied(path, can, me.account_type)!} /> : children}</PageTransition>
             </div>
           </main>
@@ -94,5 +108,23 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <ShortcutsModal open={help} onOpenChange={setHelp} />
       <SessionGuard />
     </QuickAddProvider></UnsavedProvider></ToastProvider>
+  );
+}
+
+/** The server did not answer: say so and offer a retry, instead of a loading screen that never ends. */
+function ServerUnreachable({ onRetry }: { onRetry: () => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <main className="grid min-h-screen place-items-center bg-app px-6 text-fg">
+      <div role="alert" className="max-w-md text-center">
+        <p className="text-caption font-semibold uppercase tracking-wider text-brand-fg">WFX Flow</p>
+        <h1 className="mt-2 text-h2 font-semibold">We can&apos;t reach the server</h1>
+        <p className="mt-2 text-body text-fg-muted">It may be starting up, or your connection dropped. Your work is safe. Try again in a few seconds.</p>
+        <div className="mt-5 flex justify-center gap-2">
+          <button type="button" disabled={busy} onClick={() => { setBusy(true); onRetry(); setTimeout(() => setBusy(false), 1500); }} className="rounded-ctl bg-brand px-4 py-2 text-small font-medium text-brand-on hover:opacity-90 disabled:opacity-60">{busy ? "Trying…" : "Try again"}</button>
+          <a href="/login" className="rounded-ctl border border-line px-4 py-2 text-small font-medium text-fg hover:bg-surface-2">Go to sign-in</a>
+        </div>
+      </div>
+    </main>
   );
 }

@@ -148,7 +148,7 @@ def _me(db: Session, user: User, sess: AuthSession | None) -> dict:
     return {
         "id": str(user.id), "email": user.email, "full_name": user.full_name, "role": user.role.code, "is_global_scope": user.is_global,
         "permissions": sorted(user.permission_codes), "account_type": user.account_type,
-        "is_admin": user.is_admin, "in_product_team": user.in_product_team, "designation": user.designation,
+        "is_admin": user.is_admin, "in_product_team": user.in_product_team, "photo_url": user.photo_url, "designation": user.designation,
         "customer_id": str(user.customer_id) if user.customer_id else None, "customer": {"id": str(cust.id), "name": cust.name} if cust else None,
         "is_customer_admin": user.is_customer_admin, "status": user.status, "must_change_password": user.must_change_password,
         "last_login_at": sessions.aware(user.last_login_at), "password_changed_at": sessions.aware(user.password_changed_at),

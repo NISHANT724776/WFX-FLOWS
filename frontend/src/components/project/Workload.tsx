@@ -3,12 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { fmt, type WorkItem } from "@/lib/plan";
+import { dateShort } from "@/lib/dates";
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const monday = (s: string) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d; };
 const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const NOBODY = "__nobody";
-const short = (s: string) => new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "UTC" });
+const short = (s: string) => dateShort(s);
 
 /** Who has how much open work in each of the coming weeks. A task counts in every week between its start and its finish; late tasks count now.
  *  Capacity is how many tasks one person can carry in a week; it only colours the cells, it never blocks anything. */

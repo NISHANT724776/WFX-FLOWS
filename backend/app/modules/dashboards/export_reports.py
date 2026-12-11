@@ -164,6 +164,15 @@ def to_pdf(r: Report) -> bytes:
     note = ParagraphStyle("note", parent=ss["Normal"], fontSize=7.5, textColor=colors.HexColor("#475569"), leading=9.5)
     W = page[0] - 24 * mm
     story: list = [Paragraph(escape(safe(r.title)), h1), Paragraph(escape(safe(r.subtitle)), sub)]
+    hl = (r.payload or {}).get("health")
+    if hl:  # the status pack opens with the project's health, as on the web
+        col, lab = {"red": (RED, "LATE"), "amber": (AMBER, "AT RISK")}.get(hl["light"], (GREEN, "ON TRACK"))
+        badge = RLTable([[Paragraph(f'<font color="white"><b>HEALTH: {lab}</b></font>', ParagraphStyle("hb", fontSize=10, leading=12)),
+                          Paragraph(escape(safe("; ".join(hl.get("reasons") or []))), ParagraphStyle("hr", fontSize=8.5, leading=11, textColor=colors.HexColor("#1E293B")))]],
+                        colWidths=[38 * mm, W - 38 * mm])
+        badge.setStyle(TableStyle([("BACKGROUND", (0, 0), (0, 0), colors.HexColor(col)), ("BACKGROUND", (1, 0), (1, 0), colors.HexColor("#F8FAFC")), ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor(col)),
+                                   ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5), ("LEFTPADDING", (0, 0), (-1, -1), 6)]))
+        story += [badge, Spacer(1, 6)]
     if r.kpis:
         n = len(r.kpis)
         cells = [[Paragraph(f'<font size="15" color="{NAVY}"><b>{escape(safe(v))}</b></font>', ParagraphStyle("k", alignment=1, leading=18)) for _, v in r.kpis],
@@ -224,7 +233,9 @@ def to_pptx(r: Report) -> bytes:
     payload = r.payload and {**r.payload, "meta": r.payload}
     if r.pptx_kind == "overall":
         prs = px.overall_slides(payload)
-        tables = [t for t in r.tables if r.key == "timeline" and t.title != "Phases"]
+        if r.key == "overall":
+            px.summary_slide(prs, r, first=True)
+        tables = [t for t in r.tables if t.title != "Phases" and (r.key == "timeline" or t.rows)]
     elif r.pptx_kind == "product":
         prs = px.product_slide(payload)
         tables = []

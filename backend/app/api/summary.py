@@ -22,9 +22,14 @@ def _fmt(d: date | None) -> str | None:
 
 
 @router.get("/{project_id}/summary")
-def project_summary(project_id: uuid.UUID, as_of: date | None = None, db: Session = Depends(get_db), user: User = Depends(require("projects:read"))):
+def project_summary(project_id: uuid.UUID, as_of: date | None = None, db: Session = Depends(get_db), user: User = Depends(require("projects:read")), trend: bool = False):
+    """The project's status page. With trend=true it also returns the same late figures as they stood 7 days earlier ("prev"), for the arrows."""
     p: Project = project_or_404(db, user, project_id)
     today = as_of or date.today()
+    if trend:
+        now, before = project_summary(project_id, today, db, user), project_summary(project_id, today - timedelta(days=7), db, user)
+        pick = lambda s: {"late": s["counts"]["late"], "overdue": s["counts"]["overdue"], "late_items": s["late_items"]}  # noqa: E731
+        return {**now, "prev": {"as_of": before["as_of"], **pick(before)}}
     from app.core import cache
 
     ckey = ("summary", str(project_id), today.isoformat(), user.account_type == "customer")
@@ -105,7 +110,7 @@ def project_summary(project_id: uuid.UUID, as_of: date | None = None, db: Sessio
     return cache.put(ckey, {
         "as_of": today.isoformat(), "health": health, "health_reasons": reasons, "progress": pct, "late_by_source": late_by_source,
         "late_items": ins["health"]["delayed"], "open_items": ins["health"]["open"],
-        "counts": {"total": total, "done": done, "in_progress": by_status["in_progress"], "not_started": by_status["not_started"] + by_status["pending"], "blocked": by_status["blocked"], "late": len(late), "due_soon": len(soon)},
+        "counts": {"total": total, "done": done, "in_progress": by_status["in_progress"], "not_started": by_status["not_started"] + by_status["pending"], "blocked": by_status["blocked"], "late": len(late), "overdue": sum(1 for r in late if r["kind"] == "finish"), "due_soon": len(soon)},
         "go_live": _fmt(p.target_go_live), "late": late[:10], "due_soon": soon[:10], "milestones": ms, "blocked_by_late": blocked[:10], "people": people,
         "register": {k: n for k, n in reg}, "approvals_waiting": appr, "attachments": {"count": atts[0], "bytes": int(atts[1])}, "uat": {"scenarios": uat_total, "defects": defects},
     })

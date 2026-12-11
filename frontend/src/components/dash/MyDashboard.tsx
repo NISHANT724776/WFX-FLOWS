@@ -7,6 +7,9 @@ import type { Periods } from "@/components/insights/PortfolioKpis";
 import { type DashRow, type Overall } from "@/lib/dash";
 import { fmt, type WorkItem } from "@/lib/plan";
 import { DashFooter, PhaseTimeline } from "./parts";
+import { MetricInfo } from "@/components/ui/metric-info";
+import { METRIC } from "@/lib/metric-defs";
+import { monthLong, days } from "@/lib/dates";
 
 function Card({ title, hint, right, children, className = "" }: { title: string; hint?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
@@ -22,6 +25,7 @@ function Card({ title, hint, right, children, className = "" }: { title: string;
 
 type Metric = "user" | "product" | "project" | "customer" | "thisweek" | "week" | "month";
 type Group = { key: string; label: string; n: number; ids: string[] };
+const OVER: Metric[] = ["user", "product", "project", "customer"];
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const due = (w: WorkItem) => (w.effective_finish ?? w.planned_finish ?? null) as string | null;
 
@@ -54,7 +58,7 @@ export default function MyDashboard({ d, projectId, products, onRow, onItem, onC
 }) {
   const [items, setItems] = useState<WorkItem[] | null>(null);
   const [srv, setSrv] = useState<{ total: number; periods: Periods } | null>(null);
-  const [view, setView] = useState<"Gantt" | "Phases">("Gantt");
+  const [view, setView] = useState<"Gantt" | "Phases">("Phases") /* read-only first: the plan is edited on the Plan tab */;
   const [list, setList] = useState<{ title: string; ids: string[] } | null>(null);
   const [sel, setSel] = useState<Metric | null>(null);
   // counted on the server over every task (no page limit); "planned" uses the Weekly plan's rule, so the tiles and the Weekly plan agree
@@ -87,7 +91,7 @@ export default function MyDashboard({ d, projectId, products, onRow, onItem, onC
       byUser: by(late, people), byProduct: by(late, (w) => [w.product_id ? pname.get(String(w.product_id)) ?? "Other product" : "All products"]),
       byProject: by(late, () => [d.project.name]), byCustomer: by(late, () => [d.project.customer ?? "No customer"]),
       thisWeek: planned("this_week"), thisWeekLabel: `${fmt(iso(tMon))} – ${fmt(iso(tSun))}`,
-      nextWeek: planned("next_week"), month: planned("this_month"), weekLabel: `${fmt(iso(mon))} – ${fmt(iso(sun))}`, monthLabel: t.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
+      nextWeek: planned("next_week"), month: planned("this_month"), weekLabel: `${fmt(iso(mon))} – ${fmt(iso(sun))}`, monthLabel: monthLong(t),
     };
   }, [items, srv, products, d.as_of, d.project.name, d.project.customer]);
   const byId = useMemo(() => new Map((items ?? []).map((w) => [w.id, w])), [items]);
@@ -96,10 +100,7 @@ export default function MyDashboard({ d, projectId, products, onRow, onItem, onC
   const pct = (n: number) => (k.open ? Math.round((n / k.open) * 100) : 0);
   const top = (g: Group[]) => (g[0] ? `most: ${g[0].label} (${g[0].n})` : "none");
   const tiles: { key: Metric; label: string; value: number; pct: number; sub: string; color: string }[] = [
-    { key: "user", label: "Overdue by user", value: k.late.length, pct: pct(k.late.length), sub: `${k.byUser.length} ${k.byUser.length === 1 ? "person" : "people"} · ${top(k.byUser)}`, color: "#a8403c" },
-    { key: "product", label: "Overdue by product", value: k.late.length, pct: pct(k.late.length), sub: `${k.byProduct.length} product${k.byProduct.length === 1 ? "" : "s"} · ${top(k.byProduct)}`, color: "#b0843a" },
-    { key: "project", label: "Overdue by project", value: k.late.length, pct: pct(k.late.length), sub: d.project.name, color: "#4a6488" },
-    { key: "customer", label: "Overdue by customer", value: k.late.length, pct: pct(k.late.length), sub: d.project.customer ?? "No customer", color: "#5d5683" },
+    { key: OVER.includes(sel as Metric) ? (sel as Metric) : "user", label: METRIC.overdue.label, value: k.late.length, pct: pct(k.late.length), sub: `${top(k.byUser)} · by person, product, project or customer`, color: "#a8403c" },
     { key: "thisweek", label: "Planned this week", value: k.thisWeek.length, pct: pct(k.thisWeek.length), sub: k.thisWeekLabel, color: "#3e6b5c" },
     { key: "week", label: "Planned next week", value: k.nextWeek.length, pct: pct(k.nextWeek.length), sub: k.weekLabel, color: "#2f5a7a" },
     { key: "month", label: "Planned this month", value: k.month.length, pct: pct(k.month.length), sub: k.monthLabel, color: "#3e6b5c" },
@@ -119,24 +120,24 @@ export default function MyDashboard({ d, projectId, products, onRow, onItem, onC
 
       {!items ? <p className="text-sm text-fg-muted">Loading…</p> : (
         <>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7" role="group" aria-label="Key figures">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="group" aria-label="Key figures">
             {tiles.map((t) => (
               <button key={t.key} type="button" onClick={() => { setSel(sel === t.key ? null : t.key); setList(null); }} aria-pressed={sel === t.key}
                 className={`wfx-tile relative overflow-hidden rounded-xl border bg-surface p-4 text-left transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-raised ${sel === t.key ? "border-brand ring-2 ring-brand/30" : "border-line"}`}>
                 <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: t.color }} />
-                <span className="block text-xs font-medium text-fg-muted">{t.label}</span>
+                <span className="flex items-center gap-1 text-xs font-medium text-fg-muted">{t.label}{OVER.includes(t.key) && <MetricInfo k="overdue" />}</span>
                 <span className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-semibold tabular leading-none" style={{ color: t.value ? t.color : undefined }}>{t.value}</span><span className="text-sm font-medium text-fg-muted">{t.pct}%</span></span>
-                <span className="mt-1 block text-[11px] text-fg-subtle">of {k.open} open tasks</span>
+                <span className="mt-1 block text-[11px] text-fg-subtle">of {k.open} {METRIC.openTasks.label}</span>
                 <span className="mt-1 block truncate text-[11px] text-fg-muted" title={t.sub}>{t.sub}</span>
               </button>
             ))}
           </div>
           {selTile && (
-            <Card title={`${selTile.label} · ${selTile.value} (${selTile.pct}% of open tasks)`} hint={selTile.key === "thisweek" || selTile.key === "week" || selTile.key === "month" ? selTile.sub : "Click a bar to see its tasks; click a task to open it."} right={<button type="button" onClick={() => setSel(null)} className="text-xs text-fg-muted underline">Close</button>}>
+            <Card title={`${selTile.label} · ${selTile.value} (${selTile.pct}% of ${METRIC.openTasks.label})`} hint={selTile.key === "thisweek" || selTile.key === "week" || selTile.key === "month" ? selTile.sub : "Click a bar to see its tasks; click a task to open it."} right={<span className="flex items-center gap-3">{OVER.includes(selTile.key) && <span role="radiogroup" aria-label="Break down by" className="inline-flex rounded-full border border-line bg-surface-2 p-0.5 text-xs">{(["user", "product", "project", "customer"] as const).map((g) => <button key={g} type="button" role="radio" aria-checked={selTile.key === g} onClick={() => { setSel(g); setList(null); }} className={`rounded-full px-3 py-1 font-medium ${selTile.key === g ? "bg-brand text-brand-on" : "text-fg-muted hover:text-fg"}`}>{g === "user" ? "Person" : g[0].toUpperCase() + g.slice(1)}</button>)}</span>}<button type="button" onClick={() => setSel(null)} className="text-xs text-fg-muted underline">Close</button></span>}>
               {groupsOf[selTile.key]
-                ? <div className="grid gap-5 lg:grid-cols-2"><GroupBars groups={groupsOf[selTile.key]!} color={selTile.color} empty="Nothing is overdue." onOpen={openGroup(selTile.label.replace("Overdue ", ""))} />
+                ? <div className="grid gap-5 lg:grid-cols-2"><GroupBars groups={groupsOf[selTile.key]!} color={selTile.color} empty="Nothing is overdue." onOpen={openGroup(`by ${selTile.key === "user" ? "person" : selTile.key}`)} />
                     <div><p className="mb-1 text-xs font-medium text-fg-muted">All overdue tasks</p><ul className="max-h-72 divide-y divide-line overflow-y-auto">{k.late.length === 0 ? <li className="py-3 text-sm text-fg-muted">Nothing is overdue.</li> : k.late.map((w) => (
-                      <li key={w.id}><button type="button" onClick={() => onItem(w.id)} className="flex w-full items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-surface-2"><span className="min-w-0 flex-1 truncate">{w.title}</span><span className="shrink-0 text-xs font-medium text-danger">{w.days_late} d overdue</span></button></li>
+                      <li key={w.id}><button type="button" onClick={() => onItem(w.id)} className="flex w-full items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-surface-2"><span className="min-w-0 flex-1 truncate">{w.title}</span><span className="shrink-0 text-xs font-medium text-danger">{days(w.days_late)} overdue</span></button></li>
                     ))}</ul></div></div>
                 : planned(selTile.key === "thisweek" ? k.thisWeek : selTile.key === "week" ? k.nextWeek : k.month, selTile.key === "month" ? "Nothing is planned for this month." : "Nothing is planned for that week.")}
             </Card>
@@ -144,7 +145,7 @@ export default function MyDashboard({ d, projectId, products, onRow, onItem, onC
           {list && (
             <Card title={list.title} right={<button type="button" onClick={() => setList(null)} className="text-xs text-fg-muted underline">Close</button>}>
               <ul className="max-h-72 divide-y divide-line overflow-y-auto">{list.ids.map((id) => byId.get(id)).filter((w): w is WorkItem => !!w).map((w) => (
-                <li key={w.id}><button type="button" onClick={() => onItem(w.id)} className="flex w-full items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-surface-2"><span className="min-w-0 flex-1 truncate">{w.title}</span><span className="shrink-0 text-xs font-medium text-danger">{w.days_late} d overdue</span></button></li>
+                <li key={w.id}><button type="button" onClick={() => onItem(w.id)} className="flex w-full items-center justify-between gap-3 px-1 py-2 text-left text-sm hover:bg-surface-2"><span className="min-w-0 flex-1 truncate">{w.title}</span><span className="shrink-0 text-xs font-medium text-danger">{days(w.days_late)} overdue</span></button></li>
               ))}</ul>
             </Card>
           )}

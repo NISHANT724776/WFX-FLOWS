@@ -104,6 +104,7 @@ export default function PlanTab({ projectId, products, onChanged, initialView = 
   useEffect(() => { api<Page<Status>>("/status-configs?q=work_item&size=50").then((p) => setStatuses(p.items.filter((x) => x.entity_type === "work_item"))).catch(() => {}); }, []);
   const [team, setTeam] = useState<Member[]>([]);
   useEffect(() => { const t = new URLSearchParams(window.location.search).get("task"); if (t) setOpen(t); }, []); // a notification link opens its task
+  useEffect(() => { const v = new URLSearchParams(window.location.search).get("view"); if (v && (VIEWS as readonly string[]).includes(v)) setView(v as (typeof VIEWS)[number]); }, []); // ?view=Gantt (from Reports) opens that view
   useEffect(() => { api<{ items: Member[] }>(`/projects/${projectId}/team`).then((r) => setTeam(r.items)).catch(() => {}); }, [projectId]);
   useEffect(() => { api<{ locations?: { id: string; name: string }[] }>(`/projects/${projectId}`).then((p) => setLocations((p.locations ?? []).map((l) => ({ id: String(l.id), name: String(l.name) })))).catch(() => {}); }, [projectId]);
   const [phaseDialog, setPhaseDialog] = useState<null | { id: string | null; name: string }>(null);
@@ -379,13 +380,20 @@ ${remarks}` : remarks });
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
           <input data-plan-search value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tasks…  (press /)" aria-label="Search tasks" className="h-10 w-full rounded-ctl border border-line bg-surface pl-9 pr-3 text-sm outline-none focus:border-brand" />
         </div>
-        {!hideViews && <label className="flex items-center gap-1.5 text-sm text-fg-muted">View
-          <select aria-label="Plan view type" value={view} onChange={(e) => setView(e.target.value as (typeof VIEWS)[number])} className="h-10 rounded-ctl border border-line bg-surface px-2 text-sm font-medium text-fg outline-none focus:border-brand">
-            {VIEWS.map((v) => <option key={v} value={v}>{v}</option>)}
-          </select></label>}
+        {!hideViews && <div role="radiogroup" aria-label="Plan view type" className="inline-flex rounded-ctl border border-line bg-surface-2 p-0.5">
+          {VIEWS.map((v) => <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} className={cn("h-8 rounded-[calc(var(--r-ctl)-2px)] px-3 text-small font-medium transition-colors", view === v ? "bg-surface text-fg shadow-sm" : "text-fg-muted hover:text-fg")}>{v}</button>)}
+        </div>}
         <Button variant={filtersOpen ? "primary" : "secondary"} onClick={() => setFiltersOpen((o) => !o)} aria-expanded={filtersOpen}><SlidersHorizontal className="size-4" aria-hidden="true" />Filters{activeFilters ? ` (${activeFilters})` : ""}</Button>
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          {view === "Table" && <>
+            <span className="inline-flex" role="group" aria-label="Expand or collapse">
+              <button type="button" aria-label="Expand all" title="Expand all" onClick={() => { setOpenGroups(new Set(groups.map((g) => g.key))); setOpenTasks(new Set((res?.items ?? []).map((x) => x.id))); }} className={cn(TOOL, "rounded-r-none px-2.5")}><ChevronsUpDown className="size-4" aria-hidden="true" /></button>
+              <button type="button" aria-label="Collapse all" title="Collapse all" onClick={() => { setOpenGroups(new Set()); setOpenTasks(new Set()); }} className={cn(TOOL, "-ml-px rounded-l-none px-2.5")}><ChevronsDownUp className="size-4" aria-hidden="true" /></button>
+            </span>
+            <button type="button" onClick={() => setColsOpen(true)} className={TOOL}><Columns3 className="size-4" aria-hidden="true" />Columns{hiddenCols.length ? ` (${shownCols.length}/${cols.length - offByView.size})` : ""}</button>
+          </>}
           <Button variant="secondary" onClick={() => void downloadFile(`/projects/${projectId}/plan-export`, "plan.xlsx").catch((e) => toast.err(e instanceof Error ? e.message : "Export failed"))}><Download className="size-4" aria-hidden="true" />Export</Button>
+          {view === "Table" && canWrite && <Button onClick={() => setMAdd({ before: null, after: null })}><Plus className="size-4" aria-hidden="true" />Add milestone</Button>}
         </span>
       </div>
       {filtersOpen && (
@@ -399,17 +407,6 @@ ${remarks}` : remarks });
           {activeFilters > 0 && <button type="button" onClick={() => { setProductId(""); setStatus(""); setLate(false); setOnlyTagged(false); }} className="text-small font-medium text-brand-fg hover:underline">Clear filters</button>}
         </aside>
       )}
-      {/* on the grid: add a milestone, open or fold every milestone, and the columns */}
-      {view === "Table" && (
-        <div className="flex flex-wrap items-center gap-2 rounded-t-card border border-b-0 border-line bg-surface px-3 py-2.5">
-          {canWrite && <button type="button" onClick={() => setMAdd({ before: null, after: null })} className={cn(TOOL, "border-brand bg-brand text-brand-on hover:brightness-110")}><Plus className="size-4" aria-hidden="true" />Add milestone</button>}
-          <span className="ml-auto inline-flex" role="group" aria-label="Expand or collapse">
-            <button type="button" onClick={() => { setOpenGroups(new Set(groups.map((g) => g.key))); setOpenTasks(new Set((res?.items ?? []).map((x) => x.id))); }} className={cn(TOOL, "rounded-r-none")}><ChevronsUpDown className="size-4" aria-hidden="true" />Expand all</button>
-            <button type="button" onClick={() => { setOpenGroups(new Set()); setOpenTasks(new Set()); }} className={cn(TOOL, "-ml-px rounded-l-none")}><ChevronsDownUp className="size-4" aria-hidden="true" />Collapse all</button>
-          </span>
-          <button type="button" onClick={() => setColsOpen(true)} className={TOOL}><Columns3 className="size-4" aria-hidden="true" />Columns{hiddenCols.length ? ` (${shownCols.length}/${cols.length - offByView.size})` : ""}</button>
-        </div>
-      )}
       {!res ? <Loading /> : res.items.length === 0 && (view !== "Table" || phases.length === 0) ? <>{can("projects:write") && <QuickAddBar phaseList={phases.map((p) => ({ id: String(p.id), name: String(p.name) }))} onQuickCreate={quickCreate} />}<Empty>No plan items match. Import a project plan under Smart Import, or add a milestone (phase) from the Gantt view.</Empty></> : view === "Gantt" ? (
         <Gantt items={res.items} phaseList={phases.map((p) => ({ id: String(p.id), name: String(p.name) }))} links={links} asOf={asOf} canEdit={can("projects:write")} onOpen={setOpen} onReschedule={reschedule} onLink={link} onUnlink={unlink} onAdd={add} statuses={statuses} statusColors={statusColors} onPatch={can("projects:write") ? patch : undefined} onQuickCreate={can("projects:write") ? quickCreate : undefined} onRenamePhase={(id, name) => setPhaseDialog({ id, name })} />
       ) : view === "Workload" ? (
@@ -417,7 +414,7 @@ ${remarks}` : remarks });
       ) : view === "Calendar" ? (
         <Calendar items={res.items} asOf={asOf} onOpen={setOpen} />
       ) : (
-        <div className="overflow-x-auto rounded-b-card border border-line">
+        <div className="overflow-x-auto rounded-card border border-line">
           <table className="wfx-plain w-full table-fixed border-collapse text-sm" style={{ minWidth: tableMin(shownCols, extraCols.length) }}>
             <GridHead labels={layout.labels} required={required} extra={extraCols} onRemoveExtra={canCols ? (c) => { if (window.confirm(`Remove the column ${c.label}? Its values are removed from every task.`)) void saveExtraCols(extraCols.filter((x) => x.key !== c.key), "Column removed."); } : undefined} cols={shownCols} onMove={canWrite ? moveCol : undefined} onReset={resetCols} custom={cols.join() !== [...COLS].join() || hiddenCols.length > 0} />
             <tbody>

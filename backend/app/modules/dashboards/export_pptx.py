@@ -267,3 +267,71 @@ def build(kind: str, payload: dict) -> bytes:
     buf = io.BytesIO()
     prs.save(buf)
     return buf.getvalue()
+
+
+def summary_slide(prs: Presentation, r: Any, first: bool = True) -> None:
+    """The opening slide of a status pack: health, the headline numbers, phase states, what is late and which milestones come next."""
+    p = r.payload or {}
+    act = p["kpis"]["activities"]
+    ov = p["kpis"]["overall"]
+    s = prs.slides.add_slide(prs.slide_layouts[6])
+    if first:  # move it to the front
+        ids = prs.slides._sldIdLst
+        el = ids[-1]
+        ids.remove(el)
+        ids.insert(0, el)
+    # cover band
+    rect(s, 0, 0, 13.333, 1.45, NAVY)
+    rect(s, 0, 1.45, 13.333, 0.05, RGBColor.from_string("17B9C4"))
+    proj = p.get("project", {})
+    text(s, 0.45, 0.18, 9.0, 0.3, f"PROJECT STATUS REPORT  ·  AS OF {fmt(p.get('as_of')).upper()}", 10, True, RGBColor.from_string("9FE7EC"))
+    text(s, 0.45, 0.48, 9.0, 0.55, clip(proj.get("name") or r.project["name"], 70), 26, True, WHITE)
+    text(s, 0.45, 1.02, 9.0, 0.3, f"{r.project['code']}  ·  {proj.get('customer') or r.project.get('customer') or ''}", 11, False, RGBColor.from_string("CBD5E1"))
+    hl = p.get("health") or {}
+    open_n = max(act["all"] - act["completed"], 0)
+    share = hl.get("delayed_pct", (act["overdue"] / open_n * 100) if open_n else 0)
+    light, label = {"green": (GREEN, "ON TRACK"), "none": (GREEN, "ON TRACK"), "amber": (AMBER, "AT RISK"), "red": (RED, "LATE")}.get(hl.get("light"), (AMBER, "AT RISK") if share > 10 else (GREEN, "ON TRACK"))
+    rect(s, 9.55, 0.3, 1.6, 0.85, light, None, MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, 9.55, 0.33, 1.6, 0.3, "HEALTH", 8, True, WHITE, PP_ALIGN.CENTER)
+    text(s, 9.55, 0.6, 1.6, 0.45, label, 16, True, WHITE, PP_ALIGN.CENTER)
+    gl = proj.get("go_live")
+    rect(s, 11.3, 0.3, 1.6, 0.85, RGBColor.from_string("16336F"), None, MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, 11.3, 0.33, 1.6, 0.3, "GO-LIVE", 8, True, RGBColor.from_string("9FE7EC"), PP_ALIGN.CENTER)
+    text(s, 11.3, 0.58, 1.6, 0.35, fmt(gl), 14, True, WHITE, PP_ALIGN.CENTER)
+    if gl:
+        dd = (_d(gl) - _d(p["as_of"])).days
+        text(s, 11.3, 0.88, 1.6, 0.22, f"{dd} days to go" if dd >= 0 else f"{-dd} days past", 8, False, RGBColor.from_string("CBD5E1"), PP_ALIGN.CENTER)
+    # numbers
+    kpi_strip(s, [(f"{ov['pct_display']}%" if ov["pct_display"] is not None else "n/a", "OVERALL COMPLETE", NAVY), (str(act["completed"]), "DONE", GREEN), (str(act["in_progress"]), "IN PROGRESS", AMBER),
+                  (str(act["overdue"]), "OVERDUE", RED if act["overdue"] else GREEN), (str(act["start_delayed"]), "START DELAYED", AMBER if act["start_delayed"] else GREEN),
+                  (str(act["upcoming_milestones"]), "UPCOMING MILESTONES", BLUE), (str(act["phases"]), "PHASES", NAVY)], x=0.45, y=1.75, w=1.67)
+    # completion bar
+    tot = max(act["all"], 1)
+    y = 2.8
+    text(s, 0.45, y, 4.0, 0.25, f"{act['completed']} of {act['all']} activities done  ·  " + clip("; ".join(hl.get("reasons") or [f"overdue share of open work {share:.0f}%"]), 150), 9, True, INK)
+    x0, bw = 0.45, 12.45
+    for n, col in ((act["completed"], GREEN), (act["in_progress"], AMBER), (act["overdue"], RED)):
+        w = bw * n / tot
+        if w > 0.01:
+            rect(s, x0, y + 0.3, w, 0.16, col)
+            x0 += w
+    rect(s, x0, y + 0.3, max(0.45 + bw - x0, 0.01), 0.16, RGBColor(226, 232, 240))
+    # two lists
+    tables = {t.title: t for t in r.tables}
+    for i, (title, col, key) in enumerate((("Needs attention: most overdue", RED, "Overdue activities"), ("Coming up: next milestones", BLUE, "Upcoming milestones"))):
+        gx, gy = 0.45 + i * 6.35, 3.4
+        rect(s, gx, gy, 6.1, 0.36, col)
+        t = tables.get(key)
+        text(s, gx + 0.12, gy, 5.9, 0.36, f"{title}  ({len(t.rows) if t else 0})", 11, True, WHITE)
+        rows = (t.rows if t else [])[:7]
+        if not rows:
+            text(s, gx + 0.12, gy + 0.45, 5.8, 0.3, "Nothing late." if i == 0 else "No milestones ahead.", 10, False, GREY)
+        for j, rw in enumerate(rows):
+            ry = gy + 0.42 + j * 0.44
+            rect(s, gx, ry, 6.1, 0.4, LIGHT if j % 2 == 0 else WHITE)
+            badge = f"{rw[6]} d" if i == 0 else (rw[5].strftime("%d %b") if rw[5] else "–")
+            rect(s, gx + 0.08, ry + 0.06, 0.75, 0.28, col, None, MSO_SHAPE.ROUNDED_RECTANGLE)
+            text(s, gx + 0.08, ry + 0.06, 0.75, 0.28, badge, 9, True, WHITE, PP_ALIGN.CENTER)
+            text(s, gx + 0.95, ry + 0.01, 5.1, 0.22, clip(rw[0], 70), 9, True, INK)
+            text(s, gx + 0.95, ry + 0.2, 5.1, 0.2, clip("  ·  ".join(str(v) for v in (rw[1], rw[2], rw[3]) if v), 90), 7.5, False, GREY)
+    text(s, 0.45, 7.1, 12.4, 0.25, f"WFX Flow  ·  {r.project['code']} status report  ·  Health: late share of open items across plan, trackers and registers, green ≤ 10%, amber ≤ 25%, red above  ·  Full lists on the following slides", 7, False, GREY)

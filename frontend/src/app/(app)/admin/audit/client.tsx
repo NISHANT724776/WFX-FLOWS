@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Empty, ErrorBox, Input, PageHeader, Pager, Loading } from "@/components/ui";
 import { api, qs, type Page } from "@/lib/api";
+import { dateTime } from "@/lib/dates";
 
 type Entry = { id: string; at: string; user_email: string | null; action: string; entity_type: string; entity_id: string | null; before: object | null; after: object | null };
 const SIZE = 25;
@@ -32,7 +33,7 @@ export default function AuditPage() {
             <tbody>
               {data.items.map((a) => (
                 <tr key={a.id} className="border-b border-slate-100 align-top">
-                  <td className="py-1.5 pr-4 whitespace-nowrap">{new Date(a.at).toLocaleString()}</td>
+                  <td className="py-1.5 pr-4 whitespace-nowrap">{dateTime(a.at)}</td>
                   <td className="pr-4">{a.user_email ?? "—"}</td>
                   <td className="pr-4">{a.action}</td>
                   <td className="pr-4">{a.entity_type}</td>

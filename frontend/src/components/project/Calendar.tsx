@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui";
 import { barColor, iso, toDate, type WorkItem } from "@/lib/plan";
+import { monthLong } from "@/lib/dates";
 
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; // weeks run Monday to Sunday
 
@@ -20,7 +21,7 @@ export default function Calendar({ items, asOf, onOpen }: { items: WorkItem[]; a
     return { cells: days, byDay: map };
   }, [items, cursor]);
 
-  const label = new Date(Date.UTC(cursor.y, cursor.m, 1)).toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  const label = monthLong(new Date(Date.UTC(cursor.y, cursor.m, 1)));
   const shift = (n: number) => setCursor((c) => { const d = new Date(Date.UTC(c.y, c.m + n, 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth() }; });
 
   return (

@@ -189,9 +189,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   return (
     <QuickCtx.Provider value={value}>
       {children}
-      {can("projects:write") && (
-        <button onClick={() => open()} title="Quick add (Alt+Q)" className="fixed bottom-5 right-5 z-30 rounded-full lg:hidden bg-primary px-4 py-2.5 text-sm font-semibold text-brand-on shadow-lg hover:bg-primary print:hidden">＋ Quick add</button>
-      )}
+      {/* on a phone the top bar's + button opens Quick add: no floating button over the page */}
       {openType && <QuickAddModal initial={openType === "choose" ? null : openType} ctx={ctx} onClose={() => setOpenType(null)} onCreated={(t) => { setLast(t); setVersion((n) => n + 1); }} />}
     </QuickCtx.Provider>
   );

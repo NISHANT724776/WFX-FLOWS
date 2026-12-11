@@ -3,6 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/manage/Workspace";
 import { COLORS, barColor, daysBetween, fmt, iso, toDate, type PlanLink, type WorkItem } from "@/lib/plan";
+import { days } from "@/lib/dates";
+import { Input } from "@/components/ui/form";
 
 const ROW = 24;
 const HEAD = 40;
@@ -238,7 +240,7 @@ export default function Gantt({ items, phaseList, links, asOf, canEdit, onOpen, 
                     const revised = it.slippage_days !== 0 || it.revised_start;
                     const dragging = drag?.id === it.id && drag.moved;
                     const pct = it.percent_complete ?? (it.is_closed ? 100 : 0);
-                    const tip = `${it.title}\nPlan ${fmt(it.planned_start)} → ${fmt(it.planned_finish)}${revised ? `\nCurrent ${fmt(it.effective_start)} → ${fmt(it.effective_finish)} (${it.slippage_days > 0 ? "+" : ""}${it.slippage_days} d)` : ""}\nActual ${fmt(it.actual_start)} → ${fmt(it.actual_finish)}\n${it.status_raw ?? ""}${it.percent_complete != null ? ` · ${it.percent_complete}% reported` : ""}${it.is_overdue ? ` · ${it.days_late} d late` : ""}${it.has_pending_revision ? "\nA date change is awaiting approval" : ""}${it.is_critical_milestone ? "\nCritical milestone: overdue, or blocked by a late predecessor" : ""}`;
+                    const tip = `${it.title}\nPlan ${fmt(it.planned_start)} → ${fmt(it.planned_finish)}${revised ? `\nCurrent ${fmt(it.effective_start)} → ${fmt(it.effective_finish)} (${it.slippage_days > 0 ? "+" : ""}${it.slippage_days} d)` : ""}\nActual ${fmt(it.actual_start)} → ${fmt(it.actual_finish)}\n${it.status_raw ?? ""}${it.percent_complete != null ? ` · ${it.percent_complete}% reported` : ""}${it.is_overdue ? ` · ${days(it.days_late)} late` : ""}${it.has_pending_revision ? "\nA date change is awaiting approval" : ""}${it.is_critical_milestone ? "\nCritical milestone: overdue, or blocked by a late predecessor" : ""}`;
                     return (
                       <div data-wid={it.id} className={dim ? "opacity-30" : ""} onPointerEnter={() => setHover(it.id)} onPointerLeave={() => setHover(null)}>
                         {revised && it.planned_start && it.planned_finish && <div className="absolute border-b-2 border-dashed border-slate-400" style={{ left: x(it.planned_start), width: x(it.planned_finish) - x(it.planned_start) + ppd, top: 19 }} title="Baseline" />}
@@ -360,8 +362,8 @@ export function QuickAddBar({ phaseList, onQuickCreate, onNotice }: { phaseList:
         <label className="flex flex-col gap-0.5">Name<input required className="w-56 rounded-md border border-slate-300 bg-white px-2 py-1" placeholder="New task or milestone" value={qa.title} onChange={(e) => setQa({ ...qa, title: e.target.value })} /></label>
         <label className="flex flex-col gap-0.5">Type<select className="rounded-md border border-slate-300 bg-white px-1.5 py-1" value={qa.kind} onChange={(e) => setQa({ ...qa, kind: e.target.value as "task" | "milestone" })}><option value="task">Task</option><option value="milestone">★ Milestone</option></select></label>
         <label className="flex flex-col gap-0.5">Phase<select className="rounded-md border border-slate-300 bg-white px-1.5 py-1" value={qa.phase} onChange={(e) => setQa({ ...qa, phase: e.target.value })}><option value="">No phase</option>{phaseList.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <label className="flex flex-col gap-0.5">{qa.kind === "milestone" ? "Date" : "Start"}<input required type="date" className="rounded-md border border-slate-300 bg-white px-1.5 py-1" value={qa.start} onChange={(e) => setQa({ ...qa, start: e.target.value })} /></label>
-        {qa.kind === "task" && <label className="flex flex-col gap-0.5">Finish<input type="date" min={qa.start || undefined} className="rounded-md border border-slate-300 bg-white px-1.5 py-1" value={qa.finish} onChange={(e) => setQa({ ...qa, finish: e.target.value })} /></label>}
+        <label className="flex flex-col gap-0.5">{qa.kind === "milestone" ? "Date" : "Start"}<Input required type="date" className="w-40" value={qa.start} onChange={(e) => setQa({ ...qa, start: e.target.value })} /></label>
+        {qa.kind === "task" && <label className="flex flex-col gap-0.5">Finish<Input type="date" min={qa.start || undefined} className="w-40" value={qa.finish} onChange={(e) => setQa({ ...qa, finish: e.target.value })} /></label>}
         <button type="submit" disabled={busy || !qa.title.trim() || !qa.start} className="rounded-md bg-blue-900 px-3 py-1.5 font-medium text-white hover:bg-blue-800 disabled:opacity-50">{busy ? "Adding…" : "Add"}</button>
       </form>
       {local && <div role="status" className={`mb-2 rounded-md border px-3 py-1.5 text-xs ${local.tone === "ok" ? "border-green-200 bg-green-50 text-green-900" : "border-red-200 bg-red-50 text-red-800"}`}>{local.text}</div>}

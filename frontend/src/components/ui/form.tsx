@@ -10,6 +10,7 @@ import { CalendarDays, Check, CheckCircle2, ChevronDown, ChevronsUpDown, XCircle
 import { cloneElement, forwardRef, isValidElement, useId, useState } from "react";
 import { z } from "zod";
 import { cn } from "@/lib/cn";
+import { date as fmtDate } from "@/lib/dates";
 
 const control =
   "w-full rounded-ctl border-[1.5px] bg-surface-2 px-4 text-body text-fg placeholder:text-fg-subtle " +
@@ -20,6 +21,7 @@ const control =
 const ok = "border-line-strong";
 
 export const Input = forwardRef<HTMLInputElement, React.ComponentProps<"input">>(function Input({ className, ...p }, ref) {
+  if (p.type === "date") return <DatePicker ref={ref} className={className} {...p} />; // every date box shows "10 Dec 2026"
   return <input ref={ref} {...p} className={cn(control, ok, "h-10", className)} />;
 });
 
@@ -212,12 +214,19 @@ export function MultiCombobox({ values, onValuesChange, options, placeholder = "
   );
 }
 
-/** Date picker shell: the browser's own accessible date control, dressed in the design system. A richer calendar can replace it later without changing callers. */
-export const DatePicker = forwardRef<HTMLInputElement, React.ComponentProps<"input">>(function DatePicker({ className, ...p }, ref) {
+/**
+ * Date box: the browser's own date control (its calendar, keyboard entry and accessibility), showing the date the way the rest of the app
+ * does ("10 Dec 2026") instead of the browser's own pattern. While the box has focus the native text shows, so typing still works.
+ */
+export const DatePicker = forwardRef<HTMLInputElement, React.ComponentProps<"input">>(function DatePicker({ className, onChange, placeholder, ...p }, ref) {
+  const [own, setOwn] = useState(String(p.defaultValue ?? ""));
+  const v = p.value !== undefined && p.value !== null ? String(p.value) : own;
   return (
-    <div className="relative">
-      <Input ref={ref} type="date" className={cn("pr-9 [&::-webkit-calendar-picker-indicator]:opacity-0 [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer", className)} {...p} />
+    <span className={cn("relative block", className)}>
+      <input ref={ref} type="date" {...p} onChange={(e) => { setOwn(e.target.value); onChange?.(e); }}
+        className={cn(control, ok, "peer h-10 pr-9 text-transparent focus:text-fg [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-0")} />
+      <span aria-hidden="true" className={cn("pointer-events-none absolute inset-y-0 left-4 flex items-center text-body peer-focus:hidden", v ? "text-fg" : "text-fg-subtle", p.disabled && "opacity-70")}>{v ? fmtDate(v) : (placeholder ?? "Select a date")}</span>
       <CalendarDays className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" />
-    </div>
+    </span>
   );
 });

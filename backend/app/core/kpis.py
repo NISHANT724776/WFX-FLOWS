@@ -48,7 +48,7 @@ def record_closure(db: Session, user: User, project: Project, w: WorkItem, added
 
 def _scope(db: Session, user: User, customer_id: uuid.UUID | None) -> list[Project]:
     allowed = accessible_project_ids(db, user)
-    q = select(Project).where(Project.status.in_(OPEN))
+    q = select(Project).where(Project.status.in_(OPEN), Project.copy_pending.is_(False))
     if allowed is not None:
         q = q.where(Project.id.in_(allowed))
     if customer_id:
@@ -118,7 +118,7 @@ def customer_management(db: Session, customer: Customer) -> list[User]:
     from app.core import project_tree as pt
 
     top: set = set()
-    for pid in db.scalars(select(Project.id).where(Project.customer_id == customer.id, Project.status.in_(OPEN))):
+    for pid in db.scalars(select(Project.id).where(Project.customer_id == customer.id, Project.status.in_(OPEN), Project.copy_pending.is_(False))):
         top |= pt.heads(db, pid, "customer")
     if top:
         return list(db.scalars(select(User).where(User.id.in_(top))))
@@ -131,7 +131,7 @@ def customer_management(db: Session, customer: Customer) -> list[User]:
 
 
 def build_summary(db: Session, customer: Customer, week_start: date) -> dict:
-    projects = list(db.scalars(select(Project).where(Project.customer_id == customer.id, Project.status.in_(OPEN))))
+    projects = list(db.scalars(select(Project).where(Project.customer_id == customer.id, Project.status.in_(OPEN), Project.copy_pending.is_(False))))
     end = week_start + timedelta(days=6)
     nxt_a, nxt_b = end + timedelta(days=1), end + timedelta(days=7)
     done = closures(db, projects, week_start, end)
@@ -151,7 +151,7 @@ def build_summary(db: Session, customer: Customer, week_start: date) -> dict:
 
 def draft_logs(db: Session, week_start: date, customer_id: uuid.UUID | None = None) -> list[WeeklyLog]:
     """Makes (or refreshes, while still a draft) both weekly logs for every customer with an active project."""
-    q = select(Customer).where(Customer.id.in_(select(Project.customer_id).where(Project.status.in_(OPEN))))
+    q = select(Customer).where(Customer.id.in_(select(Project.customer_id).where(Project.status.in_(OPEN), Project.copy_pending.is_(False))))
     if customer_id:
         q = q.where(Customer.id == customer_id)
     out = []
@@ -182,7 +182,7 @@ def recipients(db: Session, log: WeeklyLog) -> list[User | str]:
     from app.core.escalation import customer_recipients
 
     c = db.get(Customer, log.customer_id)
-    projects = list(db.scalars(select(Project).where(Project.customer_id == log.customer_id, Project.status.in_(OPEN))))
+    projects = list(db.scalars(select(Project).where(Project.customer_id == log.customer_id, Project.status.in_(OPEN), Project.copy_pending.is_(False))))
     if log.kind == "customer_update":  # the customer's people, and our project owners in copy
         mails: list[User | str] = list(customer_recipients(db, c))
         mails += [u for p in projects if p.manager_id and (u := db.get(User, p.manager_id)) is not None]
@@ -227,7 +227,7 @@ def send_log(db: Session, log: WeeklyLog, user: User, note: str | None) -> dict:
     from app.core.effort import project_effort
 
     eff_lines = []
-    for pr in db.scalars(select(Project).where(Project.customer_id == log.customer_id, Project.status.in_(OPEN)).order_by(Project.code)):
+    for pr in db.scalars(select(Project).where(Project.customer_id == log.customer_id, Project.status.in_(OPEN), Project.copy_pending.is_(False)).order_by(Project.code)):
         e = project_effort(db, pr, date.today(), detail=False)
         t, k = e["totals"], e["kpis"]
         if e["budget_md"] or e["logged"]:

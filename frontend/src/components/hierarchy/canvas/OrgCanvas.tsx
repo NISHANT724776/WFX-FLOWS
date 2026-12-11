@@ -31,6 +31,7 @@ import {
 import { KIND_ICON, nodeTypes } from "./nodes";
 import Panel, { type Align, type PanelApi } from "./Panel";
 import { PeoplePicker } from "./pickers";
+import { dateTime, time } from "@/lib/dates";
 
 type Status = "saved" | "dirty" | "saving" | "invalid" | "error" | "conflict";
 type Version = { id: string; created_at: string; by: string | null; label: string | null; auto: boolean; summary: { boxes: number; people: number; links: number; sections: number } | null };
@@ -623,7 +624,7 @@ function Canvas({ base, side }: { base: string; side: Side }) {
 
   // eslint-disable-next-line react-hooks/refs -- the canvas actions read the doc ref only when they are called, never while drawing
   if (!doc || !meta || !ctx || initView === undefined) return <Skeleton className="h-[640px] w-full rounded-xl" />;
-  const sb = status === "saved" ? { t: savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "All changes saved", c: "text-fg-muted" }
+  const sb = status === "saved" ? { t: savedAt ? `Saved ${time(savedAt.toISOString())}` : "All changes saved", c: "text-fg-muted" }
     : status === "saving" ? { t: "Saving…", c: "text-fg-muted" } : status === "dirty" ? { t: "Unsaved changes", c: "text-fg-muted" }
       : status === "invalid" ? { t: `Fix ${errors.length} problem${errors.length === 1 ? "" : "s"} to save`, c: "text-warning" } : status === "conflict" ? { t: "Changed elsewhere", c: "text-danger" } : { t: "Not saved", c: "text-danger" };
   const oneBox = sel.length === 1 ? doc.nodes.find((n) => n.key === sel[0]) : undefined;
@@ -735,7 +736,7 @@ function Canvas({ base, side }: { base: string; side: Side }) {
               <Button size="sm" variant="secondary" onClick={() => { localStorage.removeItem(backupKey); void load(true); }}>Load their version</Button>
               <Button size="sm" onClick={() => void save(true)}>Keep mine</Button>
             </> : recovery && <>
-              <span>Changes from {new Date(recovery.at).toLocaleString()} were not saved.</span>
+              <span>Changes from {dateTime(new Date(recovery.at).toISOString())} were not saved.</span>
               <Button size="sm" onClick={() => { commit(recovery.doc); setRecovery(null); }}>Restore them</Button>
               <Button size="sm" variant="ghost" onClick={() => { localStorage.removeItem(backupKey); setRecovery(null); }}>Discard</Button>
             </>}
@@ -946,7 +947,7 @@ function Versions({ open, onOpenChange, url, side, edit, onRestore }: { open: bo
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate text-small font-medium">{v.label ?? "Automatic"}</p>
-                  <p className="text-[11px] text-fg-muted">{new Date(v.created_at).toLocaleString()}{v.by ? ` · ${v.by}` : ""}</p>
+                  <p className="text-[11px] text-fg-muted">{dateTime(v.created_at)}{v.by ? ` · ${v.by}` : ""}</p>
                   {v.summary && <p className="text-[11px] text-fg-subtle">{v.summary.boxes} boxes · {v.summary.people} people · {v.summary.links} links · {v.summary.sections} sections</p>}
                 </div>
                 {edit && <Button size="sm" variant="secondary" onClick={async () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { api, onAuthEvent, type SignOutReason } from "./api";
+import { api, ApiError, onAuthEvent, type SignOutReason } from "./api";
 
 export type SessionInfo = { id: string; idle_expires_at: string; idle_minutes: number; absolute_expires_at: string; remember: boolean; server_time: string };
 export type Me = {
@@ -19,6 +19,7 @@ export type Me = {
   /** full access, Administration included: an admin account, or on the product team */
   is_admin?: boolean;
   in_product_team?: boolean;
+  photo_url?: string | null;
   status: string;
   must_change_password: boolean;
   last_login_at: string | null;
@@ -42,6 +43,7 @@ export function safeReturn(url: string | null | undefined): string | null {
 type AuthState = {
   me: Me | null;
   loading: boolean;
+  offline: boolean; // the server did not answer (down, waking up, or no network): not the same as signed out
   gate: Gate;
   endReason: EndReason; // why the last session ended (shown on the sign-in page)
   login: (email: string, password: string, remember: boolean) => Promise<LoginResult>;
@@ -59,17 +61,21 @@ const CHANNEL = "wfx-auth";
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
+  const [offline, setOffline] = useState(false);
   const [gate, setGate] = useState<Gate>(null);
   const [endReason, setEndReason] = useState<EndReason>(null);
   const chan = useRef<BroadcastChannel | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const m = await api<Me>("/auth/me");
+      // a server that is asleep or unreachable must not leave a loading screen up for ever
+      const m = await Promise.race([api<Me>("/auth/me"), new Promise<never>((_, no) => setTimeout(() => no(new Error("timeout")), 20000))]);
+      setOffline(false);
       setMe(m);
       setGate(m.must_change_password ? "password_change_required" : m.mfa.must_enroll ? "mfa_enrollment_required" : null);
       return m;
-    } catch {
+    } catch (e) {
+      setOffline(!(e instanceof ApiError));
       setMe(null);
       return null;
     }
@@ -128,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setSession = useCallback((s: SessionInfo) => setMe((m) => (m ? { ...m, session: s } : m)), []);
   const can = useCallback((p: string) => !!me?.permissions.includes(p), [me]);
 
-  return <Ctx.Provider value={{ me, loading, gate, endReason, login, verifyMfa, logout, logoutAll, reload, setSession, can }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ me, loading, offline, gate, endReason, login, verifyMfa, logout, logoutAll, reload, setSession, can }}>{children}</Ctx.Provider>;
 }
 
 export function useAuth(): AuthState {

@@ -9,10 +9,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { dateTimeShort } from "@/lib/dates";
 
 type Chat = { project: { id: string; code: string; name: string }; messages: number; people: number; last_at: string; last_who: string; last_preview: string };
 type Hit = Msg & { project: { id: string; code: string; name: string } };
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => dateTimeShort(iso);
 
 /** Admin: every project's team chat in one place. Read-only here; the team writes in the project's Chat tab. Removed messages are shown, marked. */
 export default function AdminChats() {

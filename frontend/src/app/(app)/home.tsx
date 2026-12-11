@@ -9,6 +9,7 @@ import { Badge, CountUp, PageHeader } from "@/components/ui";
 import { fmt } from "@/lib/plan";
 import { api, type Page, type Row } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { dayLong } from "@/lib/dates";
 
 const COUNTS: { label: string; path: string; href: string; perm: string; icon: IconName }[] = [
   { icon: "customers", label: "Customers", path: "/customers", href: "/master/customers", perm: "master:read" },
@@ -38,7 +39,7 @@ export default function Home() {
     <>
       {/* the welcome header and the tab strip are the same on both views: same place, same size, and they stay put when the tab changes */}
       <div className="mx-auto w-full max-w-[1400px]">
-        <PageHeader title={first ? `Welcome back, ${first}` : "Home"} subtitle={me?.email ? `Signed in as ${me.email}` : undefined} />
+        <PageHeader title="Home" subtitle={`${first ? `Good to see you, ${first}. ` : ""}${dayLong(new Date().toISOString())}`} />
       </div>
       {can("projects:read") ? <div className="mx-auto w-full max-w-[1400px]"><HomeDashboard /></div> : <>
       <div className="wfx-enter mb-6 flex flex-wrap items-center justify-between gap-6 overflow-hidden rounded-2xl bg-gradient-to-br from-blue-950 via-blue-950 to-blue-800 px-6 py-5 text-white shadow-sm">
@@ -93,7 +94,7 @@ function ProjectCard({ p, customer, delay }: { p: Row; customer: string; delay: 
   const pct = known ? Math.min(100, Math.max(0, Math.round(((now - start) / (end - start)) * 100))) : null;
   const late = known && now > end;
   return (
-    <Link href={`/projects/${String(p.id)}`} style={{ animationDelay: `${delay}ms` }} className="wfx-enter group rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
+    <Link href={`/projects/${String(p.id)}`} data-grow="" style={{ animationDelay: `${delay}ms` }} className="wfx-tilt wfx-enter group rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-3">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-blue-50 text-blue-900"><Icon name="box" size={18} /></span>

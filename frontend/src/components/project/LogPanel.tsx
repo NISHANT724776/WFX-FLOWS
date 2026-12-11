@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { api, downloadFile } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { date, dateTime, days } from "@/lib/dates";
+import { Input } from "@/components/ui/form";
 
 type Entry = { id: string; at: string; who: string; email: string | null; area: string; area_label: string; entity_label: string; entity_id: string | null; title: string | null; line: string | null; grid: string | null; action: string; summary: string; changes: { label: string; from: string; to: string }[]; text: string | null; link: string };
 type Res = { items: Entry[]; total: number; page: number; size: number; areas: { key: string; label: string; count: number }[]; people: { email: string; name: string }[] };
@@ -22,10 +24,10 @@ function ago(iso: string): string {
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  if (s < 7 * 86400) return `${days(Math.floor(s / 86400))} ago`;
+  return date(iso);
 }
-const exact = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const exact = (iso: string) => dateTime(iso);
 
 /** The standard log: who did what, when, old to new. Used for the whole project (full), for one tab (areas) and for one task's detail grid (entityId). */
 export default function LogPanel({ projectId, areas, entityId, actions, full, size = full ? 40 : 12, empty = "Nothing has been changed here yet." }: { projectId: string; areas?: string[]; entityId?: string; actions?: string[]; full?: boolean; size?: number; empty?: string }) {
@@ -89,8 +91,8 @@ export default function LogPanel({ projectId, areas, entityId, actions, full, si
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the log" aria-label="Search the log" className={cn(fld, "w-60 pl-9")} /></div>
             <select aria-label="Who" value={who} onChange={(e) => setWho(e.target.value)} className={fld}><option value="">Everyone</option>{meta.people.map((p) => <option key={p.email} value={p.email}>{p.name}</option>)}</select>
-            <label className="flex items-center gap-1.5 text-small text-fg-muted">From<input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} className={fld} /></label>
-            <label className="flex items-center gap-1.5 text-small text-fg-muted">To<input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} className={fld} /></label>
+            <label className="flex items-center gap-1.5 text-small text-fg-muted">From<Input type="date" aria-label="From date" value={from} onChange={(e) => setFrom(e.target.value)} className={fld} /></label>
+            <label className="flex items-center gap-1.5 text-small text-fg-muted">To<Input type="date" aria-label="To date" value={to} onChange={(e) => setTo(e.target.value)} className={fld} /></label>
             <span className="ml-auto text-small text-fg-muted" aria-live="polite">{meta.total} change{meta.total === 1 ? "" : "s"}</span>
             <Button variant="secondary" size="sm" onClick={() => void downloadFile(`/projects/${projectId}/log?format=csv&${key}`, "project-log.csv")}><Download className="size-4" aria-hidden />Download</Button>
           </div>
@@ -134,7 +136,7 @@ export function FloatingLog({ projectId, label, areas, actions }: { projectId: s
   const [open, setOpen] = useState(false);
   return (
     <>
-      <BodyPortal><button type="button" onClick={() => setOpen(true)} aria-label={`Activity log of ${label}`} className="brand-gradient fixed bottom-6 right-6 z-[var(--z-header)] inline-flex h-12 items-center gap-2 rounded-full px-5 text-body font-medium text-brand-on shadow-pop transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:shadow-glow print:hidden"><History className="size-[18px]" aria-hidden />Activity log</button></BodyPortal>
+      <BodyPortal><button type="button" onClick={() => setOpen(true)} aria-label={`Activity log of ${label}`} title="Activity log" className="fixed bottom-5 right-5 z-[var(--z-header)] inline-flex h-10 items-center gap-2 rounded-full border border-line bg-elevated px-3 text-small font-medium text-fg shadow-raised transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:shadow-glow sm:px-4 print:hidden"><History className="size-4" aria-hidden /><span className="hidden sm:inline">Activity log</span></button></BodyPortal>
       <Drawer open={open} onOpenChange={setOpen} title="Activity log" description={`Who changed what in ${label}, and when.`} width="max-w-xl">
         {open && <div className="p-5"><LogPanel projectId={projectId} areas={areas} actions={actions} full empty={`Nothing has been changed in ${label} yet.`} /></div>}
       </Drawer>

@@ -52,12 +52,14 @@ export function StatusChip({ status, health, label, className }: { status?: Stat
 const TINTS = ["bg-brand-soft text-brand-fg", "bg-success-soft text-success", "bg-warning-soft text-warning", "bg-info-soft text-info", "bg-danger-soft text-danger", "bg-surface-2 text-fg-muted"];
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?";
 const tint = (name: string) => TINTS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length];
-const SIZES = { sm: "size-7 text-[11px]", md: "size-9 text-small", lg: "size-12 text-body" } as const;
+const SIZES = { sm: "size-7 text-[11px]", md: "size-9 text-small", lg: "size-12 text-body", xl: "size-20 text-h2" } as const;
+/** A picture the API serves (/api/v1/...) is loaded from the API's own address. */
+const photoSrc = (src?: string | null) => (src && src.startsWith("/api/") ? `${process.env.NEXT_PUBLIC_API_URL ?? ""}${src}` : src);
 
 export function Avatar({ name, src, size = "md", className }: { name: string; src?: string | null; size?: keyof typeof SIZES; className?: string }) {
   return (
     <AvatarPrimitive.Root title={name} className={cn("inline-grid shrink-0 select-none place-items-center overflow-hidden rounded-full font-semibold ring-[2.5px] ring-white", SIZES[size], className)}>
-      {src && <AvatarPrimitive.Image src={src} alt={name} className="size-full object-cover" />}
+      {src && <AvatarPrimitive.Image src={photoSrc(src) ?? undefined} alt={name} className="size-full object-cover" />}
       <AvatarPrimitive.Fallback delayMs={src ? 300 : 0} className={cn("grid size-full place-items-center", tint(name))}>{initials(name)}</AvatarPrimitive.Fallback>
     </AvatarPrimitive.Root>
   );

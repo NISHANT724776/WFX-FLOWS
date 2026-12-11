@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import type { Row } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { md, type Status, type WorkItem } from "@/lib/plan";
+import { date } from "@/lib/dates";
 
 export type Member = { id: string; full_name: string; designation?: string | null; level?: string | null; assignable: boolean; placed?: boolean };
 export type Loc = { id: string; name: string };
@@ -35,7 +36,7 @@ export const PX: Record<string, number> = { Product: 60, Owner: 76, Responsible:
 export const TASK_PX = 400;
 export const tableMin = (cols: readonly string[], extra = 0) => TASK_PX + 44 + extra * 140 + cols.reduce((n, c) => n + (PX[c] ?? 100), 0);
 /** 10 Apr 26: short enough for a date range to sit in one column. */
-const short = (s: string | null): string => (s ? new Date(`${s}T00:00:00Z`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }) : "–");
+const short = (s: string | null): string => date(s);
 const STEP = 22; // indent per level of the tree
 
 /* ------------------------------------------------------------------------------------------------ small editable cells */

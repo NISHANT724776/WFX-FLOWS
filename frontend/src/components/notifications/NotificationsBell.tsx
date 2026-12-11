@@ -6,12 +6,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { ago } from "@/lib/dates";
 
 type N = { id: string; kind: string; title: string; body: string | null; link: string | null; project_id: string | null; created_at: string; read: boolean };
-const ago = (iso: string) => {
-  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
-  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-};
 
 /** Header bell: the unread count, and a pop-up with your latest notifications. Click one to read it and go to what it is about; unread ones are marked. */
 export default function NotificationsBell() {

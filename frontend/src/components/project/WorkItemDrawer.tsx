@@ -13,6 +13,7 @@ import { api, qs, type Page, type Row } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmt, md, today, type Revision, type Status, type TaskEffort, type WorkItem, type WorkItemDetail } from "@/lib/plan";
 import { BodyPortal } from "@/components/ui/portal";
+import { dateTime } from "@/lib/dates";
 
 type Flex = { definition_id: string; label: string; field_type: string; options: string[] | null; is_required: boolean; value: string | null };
 
@@ -238,7 +239,7 @@ function Revisions({ d, projectId, canWrite, onChanged, setError }: { d: WorkIte
             <li key={r.id} className="relative pl-4"><span className={`absolute -left-[7px] top-1 h-3 w-3 rounded-full border-2 border-white ${r.status === "approved" ? "bg-health-green" : r.status === "rejected" ? "bg-surface-3" : "bg-warning-soft"}`} />
               <div className="flex flex-wrap items-center gap-2"><Badge tone={r.status === "approved" ? "green" : r.status === "rejected" ? "slate" : "amber"}>{r.status}</Badge><b>{r.field.replace("planned_", "")}</b> {fmt(r.old_date)} → <b>{fmt(r.new_date)}</b>
                 {r.status === "proposed" && can("plan:approve") && <><Button variant="ghost" onClick={() => decide(r, true)}>Approve</Button><Button variant="ghost" onClick={() => decide(r, false)}>Reject</Button></>}</div>
-              <div className="text-fg-muted">“{r.reason}” — {r.requested_by_email} · {new Date(r.requested_at).toLocaleString()}{r.decided_by_email ? ` · ${r.status} by ${r.decided_by_email}` : ""}</div>
+              <div className="text-fg-muted">“{r.reason}” — {r.requested_by_email} · {dateTime(r.requested_at)}{r.decided_by_email ? ` · ${r.status} by ${r.decided_by_email}` : ""}</div>
             </li>
           ))}
         </ul>

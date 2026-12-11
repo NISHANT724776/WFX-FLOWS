@@ -1,12 +1,13 @@
 "use client";
 
 import { m } from "motion/react";
-import { Pencil, Plus, Search } from "lucide-react";
+import { MapPin, Package, Pencil, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import PhotoEdit from "@/components/people/PhotoEdit";
 import { Avatar, Badge } from "@/components/ui/display";
 import { Button } from "@/components/ui/button";
-import { Input, Select } from "@/components/ui/form";
+import { Input } from "@/components/ui/form";
 import { ConfirmDialog } from "@/components/ui/overlays";
 import MasterExportButton from "@/components/imports/MasterExportButton";
 import MasterImportButton from "@/components/imports/MasterImportButton";
@@ -24,6 +25,7 @@ import type { Blocking, Country, Customer } from "@/lib/masters";
 import CustomerHierarchy from "./CustomerHierarchy";
 import CustomerOverview, { type SaveHandle } from "./CustomerOverview";
 import MappingPanel from "./MappingPanel";
+import { STATUS_LABEL } from "@/lib/planning";
 
 type Proj = { id: string; code: string; name: string; status: string };
 
@@ -108,13 +110,18 @@ export default function MastersScreen() {
   return (
     <PageContainer title="Master management" description="Customers, and the products and locations each one works with."
       breadcrumbs={[{ label: "Masters" }, { label: "Customers" }]}
-      actions={<><MasterExportButton entity="customers" /><MasterImportButton />{canCreate && <Button onClick={startNew} disabled={form === "new"}><Plus className="size-4" aria-hidden="true" />New customer</Button>}</>}>
+      actions={<><MasterExportButton entity="customers" label="Export" /><MasterImportButton label="Import" />{canCreate && <Button onClick={startNew} disabled={form === "new"}><Plus className="size-4" aria-hidden="true" />New customer</Button>}</>}>
       <div className="grid gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
         {/* ------------------------------------------------------------ left: customers */}
         <aside aria-label="Customers" className="min-w-0 space-y-2">
           {!isCustomerUser && <>
             <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden="true" /><Input aria-label="Search customers" className="pl-9" placeholder="Search customers" value={q} onChange={(e) => setQ(e.target.value)} /></div>
-            <Select aria-label="Status" value={status} onValueChange={(v) => { setStatus(v); setPage(1); }} options={[{ value: "ACTIVE", label: "Active" }, { value: "INACTIVE", label: "Inactive" }, { value: "ALL", label: "All" }]} />
+            <div className="flex items-center justify-between gap-2">
+              <div role="radiogroup" aria-label="Status" className="inline-flex rounded-full border border-line bg-surface-2 p-0.5 text-caption">
+                {([["ACTIVE", "Active"], ["INACTIVE", "Inactive"], ["ALL", "All"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={status === v} onClick={() => { setStatus(v); setPage(1); }} className={cn("rounded-full px-3 py-1 font-medium transition-colors", status === v ? "bg-brand text-brand-on" : "text-fg-muted hover:text-fg")}>{l}</button>)}
+              </div>
+              <span className="text-caption text-fg-subtle tabular-nums">{total} customer{total === 1 ? "" : "s"}</span>
+            </div>
           </>}
           {err && !list ? <ErrorState description={err} onRetry={() => void load(true)} /> : !list ? (
             <div className="space-y-2" role="status" aria-label="Loading customers">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}</div>
@@ -124,11 +131,12 @@ export default function MastersScreen() {
                 {list.map((c, i) => (
                   <m.li key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.gentle, delay: Math.min(i, 10) * 0.02 }}>
                     <button type="button" role="option" aria-selected={c.id === sel} onClick={() => pickCustomer(c.id)} className={cn("flex w-full items-center gap-3 rounded-ctl border px-2.5 py-2 text-left transition-colors duration-[var(--dur-fast)] focus-visible:outline-none focus-visible:shadow-glow", c.id === sel ? "border-brand bg-brand-soft" : "border-transparent hover:bg-surface-2")}>
-                      <Avatar name={c.name} />
+                      <Avatar name={c.name} src={c.photo_url} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5"><span className="truncate text-small font-medium">{c.name}</span>{c.status === "INACTIVE" && <Badge>inactive</Badge>}</span>
-                        <span className="flex items-center gap-2 text-caption text-fg-muted"><span>{c.code}</span>{c.customer_type && <span className="truncate" title="Customer type">{c.customer_type}</span>}<span title="Products">{c.product_count} prod</span><span title="Locations">{c.location_count} loc</span></span>
+                        <span className="block truncate text-caption text-fg-muted">{c.code}{c.customer_type ? ` · ${c.customer_type}` : ""}</span>
                       </span>
+                      <span className="flex shrink-0 items-center gap-2 text-caption tabular-nums text-fg-subtle" title={`${c.product_count} products, ${c.location_count} locations`}><span className="inline-flex items-center gap-0.5"><Package className="size-3" aria-hidden="true" />{c.product_count}</span><span className="inline-flex items-center gap-0.5"><MapPin className="size-3" aria-hidden="true" />{c.location_count}</span><span className="sr-only">{c.product_count} products, {c.location_count} locations</span></span>
                     </button>
                   </m.li>
                 ))}
@@ -155,13 +163,14 @@ export default function MastersScreen() {
             <div className="space-y-4">
               <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={cur.name} size="lg" />
+                  <PhotoEdit<Customer> name={cur.name} src={cur.photo_url} path={`/customers/${cur.id}/photo`} canEdit={canEdit && !isCustomerUser} size="xl" onChange={(c) => { setCur(c); void load(true); }} />
                   <div className="min-w-0">
                     <h2 className="truncate text-h2 font-semibold">{cur.name} {cur.status === "INACTIVE" && <Badge>inactive</Badge>} {editing && <Badge tone="brand">Editing</Badge>}</h2>
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-small text-fg-muted">
                       <span className="font-medium text-fg">{cur.code}</span>
                       {cur.customer_type && <Badge tone="brand">{cur.customer_type}</Badge>}
                       {cur.country && <span>{cur.countries?.length ? cur.countries.map((x) => `${x.flag} ${x.name}`).join(" · ") : `${cur.flag} ${cur.country}`}</span>}
+                      <span className="text-fg-subtle">{cur.product_count} products · {cur.location_count} locations{isCustomerUser ? "" : ` · ${cur.project_count} projects`}</span>
                     </p>
                   </div>
                 </div>
@@ -174,15 +183,7 @@ export default function MastersScreen() {
                   </div>
                 ))}
               </header>
-              {editing && <p role="status" className="rounded-ctl border border-brand/40 bg-brand-soft px-3 py-2 text-small text-brand-fg">Editing: change the details, map products and locations, and pick the teams. Product, location and team changes are saved as you make them; press Save changes for the details.</p>}
-              <div className="grid grid-cols-3 gap-3" role="group" aria-label="Customer at a glance">
-                {([["products", "Products", cur.product_count], ["locations", "Locations", cur.location_count], ...(isCustomerUser ? [] : [["projects", "Projects", cur.project_count]])] as [string, string, number][]).map(([key, label, n]) => (
-                  <button key={key} type="button" onClick={() => setTab(key)} className="wfx-tile px-5 py-4 text-left">
-                    <span className="block text-4xl font-normal leading-tight">{n}</span>
-                    <span className="mt-1 block text-small font-medium text-fg-muted">{label}</span>
-                  </button>
-                ))}
-              </div>
+              {editing && <p role="status" className="rounded-ctl border border-brand/40 bg-brand-soft px-3 py-2 text-small text-brand-fg">Editing. Products, locations and teams save as you change them; press <b>Save changes</b> for the details.</p>}
               <Tabs value={tab} onValueChange={setTab}>
                 <div className="overflow-x-auto"><TabsList aria-label="Customer sections">
                   <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -191,9 +192,9 @@ export default function MastersScreen() {
                   {!isCustomerUser && <TabsTrigger value="hierarchy">Hierarchy</TabsTrigger>}
                   {!isCustomerUser && <TabsTrigger value="projects">Projects <Count n={cur.project_count} /></TabsTrigger>}
                 </TabsList></div>
-                <TabsContent value="overview"><CustomerOverview cur={cur} countries={countries} editing={editing} saveRef={saveRef} onConflict={conflict} /></TabsContent>
-                <TabsContent value="products"><MappingPanel customerId={cur.id} kind="products" canEdit={editing && cur.status === "ACTIVE"} onChanged={() => void refresh()} /></TabsContent>
-                <TabsContent value="locations"><MappingPanel customerId={cur.id} kind="locations" canEdit={editing && cur.status === "ACTIVE"} onChanged={() => void refresh()} /></TabsContent>
+                <TabsContent value="overview" className="wfx-enter"><CustomerOverview cur={cur} countries={countries} editing={editing} saveRef={saveRef} onConflict={conflict} /></TabsContent>
+                <TabsContent value="products" className="wfx-enter"><MappingPanel customerId={cur.id} kind="products" canEdit={editing && cur.status === "ACTIVE"} onChanged={() => void refresh()} /></TabsContent>
+                <TabsContent value="locations" className="wfx-enter"><MappingPanel customerId={cur.id} kind="locations" canEdit={editing && cur.status === "ACTIVE"} onChanged={() => void refresh()} /></TabsContent>
                 {!isCustomerUser && <TabsContent value="hierarchy"><CustomerHierarchy customer={cur} editing={editing} onSaved={(c) => setCur(c)} /></TabsContent>}
                 {!isCustomerUser && <TabsContent value="projects"><ProjectsTab customerId={cur.id} /></TabsContent>}
               </Tabs>
@@ -214,5 +215,5 @@ function ProjectsTab({ customerId }: { customerId: string }) {
   useEffect(() => { setRows(null); api<{ items: Proj[] }>(`/customers/${customerId}/projects`).then((r) => setRows(r.items)).catch(() => setRows([])); }, [customerId]);
   if (!rows) return <Skeleton className="h-24 w-full" />;
   if (!rows.length) return <EmptyState title="No projects yet" description="Projects for this customer will be listed here." />;
-  return <ul className="divide-y divide-line rounded-card border border-line">{rows.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className="flex items-center justify-between px-3 py-2.5 text-small hover:bg-surface-2"><span className="font-medium">{p.name}</span><span className="text-fg-muted">{p.code} · {p.status}</span></Link></li>)}</ul>;
+  return <ul className="divide-y divide-line rounded-card border border-line">{rows.map((p) => <li key={p.id}><Link href={`/projects/${p.id}`} className="flex items-center justify-between px-3 py-2.5 text-small hover:bg-surface-2"><span className="font-medium">{p.name}</span><span className="text-fg-muted">{p.code} · {STATUS_LABEL[p.status as keyof typeof STATUS_LABEL] ?? p.status}</span></Link></li>)}</ul>;
 }

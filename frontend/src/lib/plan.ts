@@ -1,3 +1,5 @@
+import { date } from "./dates";
+import { STATE_COLOR as SC } from "./status-colors";
 export type WorkItem = {
   extra?: Record<string, string | number> | null; // values of the project's own plan columns
   id: string;
@@ -121,7 +123,7 @@ export type Status = { code: string; label: string; category: string; entity_typ
 
 export const PENDING_LABEL: Record<string, string> = { customer: "Customer", wfx: "WFX", external: "External partner", internal: "Internal team" };
 
-export const COLORS = { done: "#3e7a5c", in_progress: "#b0843a", overdue: "#a8403c", idle: "#94a3b8", blocked: "#5d5683" };
+export const COLORS = { done: SC.done, in_progress: SC.in_progress, overdue: SC.overdue, idle: SC.upcoming, blocked: SC.blocked };
 
 export function barColor(w: Pick<WorkItem, "status_category" | "is_overdue" | "is_closed">): string {
   if (w.is_overdue) return COLORS.overdue;
@@ -135,5 +137,6 @@ export const DAY = 86400000;
 export const toDate = (s: string | null): Date | null => (s ? new Date(`${s}T00:00:00Z`) : null);
 export const iso = (d: Date): string => d.toISOString().slice(0, 10);
 export const daysBetween = (a: Date, b: Date): number => Math.round((b.getTime() - a.getTime()) / DAY);
-export const fmt = (s: string | null): string => (s ? new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "2-digit", timeZone: "UTC" }) : "–");
+// one date format everywhere: "10 Dec 2026" (day first, month in words, four-digit year), whatever the browser language
+export const fmt = (s: string | null): string => date(s ? s.slice(0, 10) : null);
 export const today = (): string => new Date().toISOString().slice(0, 10);

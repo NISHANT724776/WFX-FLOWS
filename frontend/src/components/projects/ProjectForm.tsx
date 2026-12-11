@@ -19,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { spring } from "@/lib/motion";
 import type { CalendarSummary, Chip, OwnerOpt, ProjectRow } from "@/lib/planning";
 import { addDays, addWorkingDays, calFromPreview, countWorkingDays, diffDays, type DayType } from "@/lib/workdays";
+import { date, dateShort } from "@/lib/dates";
 
 type Form = { name: string; description: string; customer_id: string; owner_user_id: string; product_ids: string[]; location_ids: string[]; department_ids: string[]; primary_location_id: string; start_date: string; go_live_date: string; grace_days: string; calendar_id: string; status: string; effort_budget_md: string; hours_per_day: string };
 const BLANK: Form = { name: "", description: "", customer_id: "", owner_user_id: "", product_ids: [], location_ids: [], department_ids: [], primary_location_id: "", start_date: "", go_live_date: "", grace_days: "0", calendar_id: "", status: "DRAFT", effort_budget_md: "", hours_per_day: "" };
@@ -26,8 +27,8 @@ type Loc = { id: string; code: string; name: string; city: string | null; flag?:
 type Tpl = { id: string; name: string; is_default: boolean; milestone_count: number };
 type Day = { date: string; type: DayType; name: string | null };
 const HOLIDAY_TONE: Record<string, string> = { PUBLIC: "border-danger-line bg-danger-soft text-danger", CUSTOMER: "border-warning-line bg-warning-soft text-warning", LOCATION: "border-info-line bg-info-soft text-info", PROJECT: "border-brand bg-brand-soft text-brand-fg" };
-const short = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
-const nice = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const short = (iso: string) => dateShort(iso);
+const nice = (iso: string) => date(iso);
 
 function Section({ n, title, hint, children, delay }: { n: number; title: string; hint?: string; children: React.ReactNode; delay: number }) {
   return (

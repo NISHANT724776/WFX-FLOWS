@@ -93,10 +93,10 @@
 }
 
 /* Everything is sized in rem, so one number scales the whole interface: 14px instead of the browser's 16px fits more on the screen. */
-html { font-size: 81.25%; scrollbar-gutter: stable; } /* 13px: everything in rem scales with it */
+html { font-size: 87.5%; scrollbar-gutter: stable; } /* 14px with Inter: compact, still readable at caption size; everything in rem scales with it */
 
 body {
-  font-family: var(--font-poppins), system-ui, sans-serif;
+  font-family: var(--font-ui), system-ui, sans-serif;
   background: var(--bg-page) fixed;
   background-color: var(--bg);
   color: var(--fg);
@@ -415,3 +415,202 @@ th.col-drop-right { box-shadow: inset -3px 0 0 var(--brand); }
   .auth-in { opacity: 1; animation: none; }
   .auth-particle, .auth-rise { opacity: 0.4; }
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * Full-page loading screen (BrandLoader): a detailed dial around the WFX mark, a greeting, a progress line.
+ * ------------------------------------------------------------------------------------------------ */
+.wfx-loader {
+  --wfx-teal: #17b9c4;
+  --wfx-ink: var(--fg);
+  position: fixed; inset: 0; z-index: 60; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background-color: var(--bg); color: var(--fg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--line) 35%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--line) 35%, transparent) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px; background-position: center;
+  animation: wfx-loader-in 120ms ease-out both;
+}
+.wfx-loader::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(closest-side at 50% 44%, var(--bg) 30%, color-mix(in srgb, var(--bg) 70%, transparent) 62%, transparent 100%); }
+.wfx-loader::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 50%, transparent 55%, color-mix(in srgb, var(--fg) 7%, transparent)); }
+.wfx-loader > * { position: relative; z-index: 1; }
+
+/* soft colour drifting behind everything */
+.wfx-loader-glow { position: absolute !important; z-index: 0 !important; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(70px); opacity: .5; pointer-events: none; }
+.wfx-loader-glow.a { background: color-mix(in srgb, var(--wfx-teal) 30%, transparent); top: -18vmax; left: -12vmax; animation: wfx-loader-drift 14s ease-in-out infinite alternate; }
+.wfx-loader-glow.b { background: color-mix(in srgb, var(--accent) 34%, transparent); bottom: -20vmax; right: -14vmax; animation: wfx-loader-drift 17s ease-in-out infinite alternate-reverse; }
+.dark .wfx-loader-glow { opacity: .35; }
+.wfx-loader-motes { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; }
+.wfx-loader-motes span { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: var(--wfx-teal); opacity: 0; animation: wfx-loader-mote 7s linear infinite; }
+.wfx-loader-motes span:nth-child(3n) { background: var(--accent); width: 2px; height: 2px; }
+
+/* the dial */
+.wfx-loader-dial { position: relative; width: 260px; height: 260px; }
+.wfx-loader-bezel, .wfx-loader-face, .wfx-loader-dash, .wfx-loader-arc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wfx-loader-bezel { animation: wfx-loader-turn 60s linear infinite; }
+.wfx-loader-bezel-line { fill: none; stroke: color-mix(in srgb, var(--fg) 12%, transparent); stroke-width: 1; stroke-dasharray: 1 3; }
+.wfx-loader-deg { font-size: 7.5px; font-weight: 600; letter-spacing: .04em; fill: color-mix(in srgb, var(--fg) 42%, transparent); font-variant-numeric: tabular-nums; }
+.wfx-loader-deg:first-of-type { fill: var(--wfx-teal); font-size: 9px; font-weight: 700; }
+.wfx-loader-face-hi { stop-color: var(--surface); }
+.wfx-loader-face-lo { stop-color: color-mix(in srgb, var(--surface) 82%, var(--bg)); }
+.wfx-loader-face-edge { stroke: var(--line); stroke-width: 1; filter: drop-shadow(0 14px 28px color-mix(in srgb, var(--fg) 16%, transparent)); }
+.wfx-loader-tick { stroke: color-mix(in srgb, var(--fg) 20%, transparent); stroke-width: .9; stroke-linecap: round; }
+.wfx-loader-tick.major { stroke: color-mix(in srgb, var(--fg) 55%, transparent); stroke-width: 1.6; }
+.wfx-loader-inner { fill: none; stroke: color-mix(in srgb, var(--fg) 10%, transparent); stroke-width: 1; }
+.wfx-loader-sweep {
+  position: absolute; inset: 19%; border-radius: 50%;
+  background: conic-gradient(from 0deg, color-mix(in srgb, var(--wfx-teal) 38%, transparent), color-mix(in srgb, var(--accent) 12%, transparent) 14%, transparent 30%);
+  -webkit-mask: radial-gradient(circle, transparent 38%, #000 39%); mask: radial-gradient(circle, transparent 38%, #000 39%);
+  animation: wfx-loader-turn 3s linear infinite;
+}
+.wfx-loader-dash { animation: wfx-loader-turn 9s linear infinite reverse; }
+.wfx-loader-dash circle { fill: none; stroke: color-mix(in srgb, var(--accent) 60%, transparent); stroke-width: 1.2; stroke-dasharray: 2 6 14 6; }
+.wfx-loader-arc { animation: wfx-loader-turn 2.2s cubic-bezier(.6, .1, .35, .9) infinite; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--wfx-teal) 70%, transparent)); }
+.wfx-loader-arc circle:first-of-type { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 30 70; transform: rotate(-90deg); transform-origin: 130px 130px; }
+.wfx-loader-head { fill: #fff; stroke: var(--wfx-teal); stroke-width: 2.5; }
+.wfx-loader-orbit { position: absolute; inset: -6px; border-radius: 50%; animation: wfx-loader-turn 7s linear infinite; }
+.wfx-loader-orbit i { position: absolute; top: 0; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--wfx-teal); box-shadow: 0 0 10px var(--wfx-teal); }
+.wfx-loader-orbit.o2 { inset: 30px; animation-duration: 5s; animation-direction: reverse; }
+.wfx-loader-orbit.o2 i { background: var(--brand); box-shadow: 0 0 8px color-mix(in srgb, var(--brand) 60%, transparent); width: 6px; height: 6px; }
+.dark .wfx-loader-orbit.o2 i { background: var(--accent); }
+.wfx-loader-orbit.o3 { inset: 14px; animation-duration: 11s; }
+.wfx-loader-orbit.o3 i { top: auto; bottom: 0; background: var(--accent); width: 5px; height: 5px; box-shadow: none; }
+.wfx-loader-ripple { position: absolute; inset: 33%; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--wfx-teal) 55%, transparent); opacity: 0; animation: wfx-loader-ripple 2.7s ease-out infinite; }
+.wfx-loader-ripple.r2 { animation-delay: .9s; }
+.wfx-loader-ripple.r3 { animation-delay: 1.8s; }
+.wfx-loader-core {
+  position: absolute; inset: 33%; display: grid; place-items: center; overflow: hidden; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--surface), color-mix(in srgb, var(--surface) 88%, var(--wfx-teal)));
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--fg) 40%, transparent), 0 0 0 1px var(--line), 0 0 0 6px color-mix(in srgb, var(--surface) 60%, transparent), 0 0 30px -4px color-mix(in srgb, var(--wfx-teal) 45%, transparent);
+}
+.wfx-loader-shine { position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 42%, color-mix(in srgb, #fff 55%, transparent) 50%, transparent 58%); animation: wfx-loader-shine 2.8s ease-in-out infinite; }
+.dark .wfx-loader-shine { background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, .12) 50%, transparent 58%); }
+.wfx-loader-mark { position: relative; width: 62%; height: auto; animation: wfx-loader-breathe 2.4s ease-in-out infinite; filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--wfx-teal) 35%, transparent)); }
+
+/* the words */
+.wfx-loader-hello { margin-top: 26px; font-size: 11px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--wfx-teal); animation: wfx-loader-up 500ms 80ms ease-out both; }
+.wfx-loader-title { margin-top: 6px; font-size: 30px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.1; color: var(--fg); }
+.wfx-loader-title span { display: inline-block; animation: wfx-loader-letter 2.6s ease-in-out infinite; }
+.wfx-loader-line { margin-top: 8px; min-height: 20px; font-size: 13.5px; color: var(--fg-muted); animation: wfx-loader-line 1.8s ease-in-out both; }
+
+/* progress */
+.wfx-loader-progress { margin-top: 18px; display: flex; align-items: center; gap: 10px; width: 260px; }
+.wfx-loader-track { position: relative; flex: 1; height: 4px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
+.wfx-loader-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--brand), var(--wfx-teal)); transition: width 180ms ease-out; box-shadow: 0 0 10px color-mix(in srgb, var(--wfx-teal) 60%, transparent); }
+.dark .wfx-loader-fill { background: linear-gradient(90deg, var(--accent), var(--wfx-teal)); }
+.wfx-loader-glint { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent); width: 30%; animation: wfx-loader-glint 1.3s ease-in-out infinite; mix-blend-mode: overlay; }
+.wfx-loader-pct { width: 34px; text-align: right; font-size: 11.5px; font-weight: 600; color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+
+/* who is signed in */
+.wfx-loader-who {
+  margin-top: 22px; display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 7px; border-radius: 999px; max-width: min(92vw, 420px);
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--fg) 35%, transparent); animation: wfx-loader-up 500ms 180ms ease-out both;
+}
+.wfx-loader-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; color: var(--fg); }
+.wfx-loader-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--fg-muted); }
+.wfx-loader-live { margin-left: 6px; display: inline-flex; align-items: center; gap: 5px; padding-left: 10px; border-left: 1px solid var(--line); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-muted); white-space: nowrap; }
+.wfx-loader-live i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34, 197, 94, .6); animation: wfx-loader-live 1.6s ease-out infinite; }
+
+@keyframes wfx-loader-turn { to { transform: rotate(360deg); } }
+@keyframes wfx-loader-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes wfx-loader-line { 0% { opacity: 0; transform: translateY(4px); } 14%, 86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-3px); } }
+@keyframes wfx-loader-in { from { opacity: 0; } }
+@keyframes wfx-loader-up { from { opacity: 0; transform: translateY(8px); } }
+@keyframes wfx-loader-letter { 0%, 70%, 100% { transform: none; color: var(--fg); } 80% { transform: translateY(-3px); color: var(--wfx-teal); } }
+@keyframes wfx-loader-ripple { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes wfx-loader-shine { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+@keyframes wfx-loader-glint { from { transform: translateX(-120%); } to { transform: translateX(380%); } }
+@keyframes wfx-loader-drift { to { transform: translate(8vmax, 6vmax) scale(1.1); } }
+@keyframes wfx-loader-mote { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: .55; } 85% { opacity: .35; } 100% { transform: translateY(-105vh); opacity: 0; } }
+@keyframes wfx-loader-live { 70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); } 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); } }
+@media (prefers-reduced-motion: reduce) {
+  .wfx-loader, .wfx-loader *, .wfx-loader *::before, .wfx-loader *::after { animation: none !important; }
+  .wfx-loader-motes, .wfx-loader-ripple, .wfx-loader-glint, .wfx-loader-shine { display: none; }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Motion: headline reveal, cards that lean and open, the table row pill, the ticker, scroll reveal.
+ * Everything here stops under prefers-reduced-motion.
+ * ------------------------------------------------------------------------------------------------ */
+/* headline: each word rises from behind a mask */
+.wfx-reveal-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.wfx-reveal-word > span { display: inline-block; animation: wfx-word-rise 720ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes wfx-word-rise { from { transform: translateY(105%) rotate(4deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* cards that lean toward the mouse, with a glare that follows it */
+.wfx-tilt { position: relative; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform 420ms cubic-bezier(.2, .8, .2, 1), box-shadow 300ms ease; will-change: transform; }
+.wfx-tilt.is-tilting { transition: transform 90ms linear, box-shadow 300ms ease; box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--fg) 35%, transparent), var(--sh-card, 0 0 0 transparent); }
+.wfx-tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 300ms ease;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .35), transparent 45%); mix-blend-mode: soft-light; }
+.dark .wfx-tilt::after { background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .12), transparent 45%); mix-blend-mode: normal; }
+.wfx-tilt.is-tilting::after { opacity: 1; }
+.wfx-tilt.is-opening { transform: scale(.97); opacity: .4; transition: transform 300ms ease, opacity 300ms ease; }
+/* the card swelling into the page (NavLoader adds this panel for a moment) */
+.wfx-grow-panel { position: fixed; z-index: 59; pointer-events: none; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .35); border: 1px solid var(--line); }
+
+/* table rows that open something: a bar slides in on the left and a pill follows the cursor */
+tr.wfx-row { cursor: pointer; position: relative; }
+tr.wfx-row > td:first-child { background-image: linear-gradient(var(--wfx-teal, #17b9c4), var(--wfx-teal, #17b9c4)); background-repeat: no-repeat; background-size: 3px 0%; background-position: left center; transition: background-size 260ms cubic-bezier(.2, .8, .2, 1); }
+tr.wfx-row:hover > td:first-child { background-size: 3px 100%; }
+tr.wfx-row:hover > td { background-color: color-mix(in srgb, #17b9c4 6%, transparent); }
+.wfx-row-pill { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px 5px 12px; border-radius: 999px;
+  background: #17b9c4; color: #06262a; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; white-space: nowrap; box-shadow: 0 8px 22px -8px rgba(23, 185, 196, .7);
+  transition: transform 90ms linear; animation: wfx-pill-in 180ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes wfx-pill-in { from { opacity: 0; scale: .6; } }
+
+/* the "coming up" strip on the dashboard */
+.wfx-ticker { display: flex; align-items: stretch; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card, 14px); background: var(--surface); box-shadow: var(--sh-card, none); }
+.wfx-ticker-label { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; padding: 0 16px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, #17b9c4)); }
+.wfx-ticker-label > span:not(.wfx-ticker-late) { display: flex; flex-direction: column; line-height: 1.15; }
+.wfx-ticker-label small { font-size: 10px; font-weight: 500; letter-spacing: .02em; text-transform: none; opacity: .75; }
+.wfx-ticker-late { padding: 2px 8px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 10.5px; letter-spacing: 0; text-transform: none; }
+.wfx-ticker-track { position: relative; flex: 1; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); mask: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent); }
+.wfx-ticker-track.still { -webkit-mask: none; mask: none; overflow-x: auto; }
+.wfx-ticker-belt { display: flex; width: max-content; animation: wfx-ticker 40s linear infinite; }
+.wfx-ticker:hover .wfx-ticker-belt, .wfx-ticker:focus-within .wfx-ticker-belt { animation-play-state: paused; }
+.wfx-ticker-row { display: flex; gap: 8px; padding: 8px 4px; margin: 0; list-style: none; }
+.wfx-ticker-item { --t: #17b9c4; display: inline-flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2, var(--bg)); color: var(--fg); white-space: nowrap; max-width: 360px;
+  transition: border-color 200ms, transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms; }
+.wfx-ticker-item:hover, .wfx-ticker-item:focus-visible { border-color: var(--t); transform: translateY(-2px); box-shadow: 0 8px 20px -12px var(--t); outline: none; }
+.wfx-ticker-item.late { --t: #e5484d; } .wfx-ticker-item.soon { --t: #e0a100; }
+.wfx-ticker-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 9px; background: color-mix(in srgb, var(--t) 14%, transparent); color: var(--t); line-height: 1; }
+.wfx-ticker-date b { font-size: 16px; font-weight: 700; }
+.wfx-ticker-date small { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; margin-top: 2px; }
+.wfx-ticker-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.wfx-ticker-kind { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--fg-muted); text-transform: uppercase; letter-spacing: .04em; }
+.wfx-ticker-kind svg { color: var(--t); }
+.wfx-ticker-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.wfx-ticker-when { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; color: var(--t); background: color-mix(in srgb, var(--t) 12%, transparent); }
+@keyframes wfx-ticker { to { transform: translateX(-50%); } }
+
+/* sections that rise into view as you scroll */
+.wfx-reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 700ms cubic-bezier(.2, .8, .2, 1); }
+.wfx-reveal.is-in, .wfx-reveal-off .wfx-reveal { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wfx-reveal-word > span, .wfx-row-pill { animation: none; }
+  .wfx-tilt, .wfx-tilt.is-tilting { transform: none; transition: none; }
+  .wfx-tilt::after { display: none; }
+  .wfx-ticker-belt { animation: none; }
+  .wfx-ticker-track { overflow-x: auto; }
+  .wfx-reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* the everyday loader: only the dial and the mark, over the content area (sidebar and top bar stay sharp), the page softly blurred */
+.wfx-loader.compact { right: 0; bottom: 0; z-index: 40; border-top-left-radius: 24px; background-color: color-mix(in srgb, var(--bg) 20%, transparent); background-image: none;
+  -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: wfx-loader-in 180ms ease-out both; }
+.wfx-loader.compact::before { background: radial-gradient(closest-side at 50% 46%, color-mix(in srgb, var(--bg) 60%, transparent) 0%, transparent 100%); }
+.wfx-loader.compact::after { display: none; }
+.wfx-loader.compact .wfx-loader-dial { transform: scale(.62); }
+/* the page's own loading state: in the page, no blur */
+.wfx-loader.compact.inline { position: relative; inset: auto; z-index: auto; min-height: 55vh; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
+.wfx-loader.compact.inline::before { display: none; }
+.wfx-loader.delayed { animation: wfx-loader-in 200ms ease-out 300ms both; }
+
+/* Status report: phase bars grow in from their start date; in print, the report keeps its colours and drops the motion. */
+@keyframes wfx-gantt-grow { from { transform: scaleX(0); opacity: .3; } to { transform: none; opacity: 1; } }
+.wfx-gantt-bar { transform-origin: left center; animation: wfx-gantt-grow .7s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .wfx-gantt-bar { animation: none; } }
+@media print { .wfx-gantt-bar, .wfx-reveal { animation: none !important; opacity: 1 !important; transform: none !important; } }

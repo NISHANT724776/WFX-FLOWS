@@ -1,15 +1,20 @@
 "use client";
 
+import { MetricInfo } from "@/components/ui/metric-info";
+import { METRIC } from "@/lib/metric-defs";
+import { CountUp } from "@/components/ui";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { fmt, type WorkItem } from "@/lib/plan";
 import type { Insight } from "./parts";
 import WeeklyLogTable, { type WeeklyTableData } from "./WeeklyLogTable";
+import { monthLong, days } from "@/lib/dates";
 
 type P = Insight & { products?: { id: string; name: string }[] };
 type GroupBy = "customer" | "product" | "user";
 type Metric = "user" | "project" | "product" | "customer" | "thisweek" | "nextweek" | "thismonth" | "update" | "review";
+const OVER: Metric[] = ["user", "project", "product", "customer"];
 type Group = { key: string; label: string; items: WorkItem[] };
 /** From the server: the tasks the Weekly plan has in each period (due, starting, running through it, or put on it). */
 export type Periods = Partial<Record<"this_week" | "next_week" | "this_month", { start: string; end: string; label: string; ids: string[] }>>;
@@ -63,7 +68,7 @@ export default function PortfolioKpis({ projects, items, where, periods = {}, as
     return {
       open: open.length, late, thisWeek, nextWeek, thisMonth, keys, groupKey,
       groups: { user: by(late, keys.user), project: by(late, keys.project), product: by(late, keys.product), customer: by(late, keys.customer), thisweek: by(thisWeek, groupKey), nextweek: by(nextWeek, groupKey), thismonth: by(thisMonth, groupKey) } as Record<Metric, Group[]>,
-      labels: { thisweek: `${fmt(iso(mon))} – ${fmt(iso(sun))}`, nextweek: `${fmt(iso(nmon))} – ${fmt(iso(nsun))}`, thismonth: t.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }) },
+      labels: { thisweek: `${fmt(iso(mon))} – ${fmt(iso(sun))}`, nextweek: `${fmt(iso(nmon))} – ${fmt(iso(nsun))}`, thismonth: monthLong(t) },
       projOf,
     };
   }, [projects, items, where, periods, asOf, group]);
@@ -72,10 +77,7 @@ export default function PortfolioKpis({ projects, items, where, periods = {}, as
   const top = (g: Group[]) => (g[0] ? `most: ${g[0].label} (${g[0].items.length})` : "none");
   const groupName = group === "customer" ? "customer › project" : group;
   const tiles: { key: Metric; label: string; n: number; sub: string; color: string; pct?: number | null; of?: string }[] = [
-    { key: "user", label: "Overdue by user", n: k.late.length, sub: `${k.groups.user.length} people · ${top(k.groups.user)}`, color: "#a8403c" },
-    { key: "project", label: "Overdue by project", n: k.late.length, sub: `${k.groups.project.length} projects · ${top(k.groups.project)}`, color: "#8c4a3c" },
-    { key: "product", label: "Overdue by product", n: k.late.length, sub: `${k.groups.product.length} products · ${top(k.groups.product)}`, color: "#b0843a" },
-    { key: "customer", label: "Overdue by customer", n: k.late.length, sub: `${k.groups.customer.length} customers · ${top(k.groups.customer)}`, color: "#5d5683" },
+    { key: OVER.includes(sel as Metric) ? (sel as Metric) : "user", label: METRIC.overdue.label, n: k.late.length, sub: `${top(k.groups.user)} · by person, project, product or customer`, color: "#a8403c" },
     { key: "thisweek", label: "This week's plan", n: k.thisWeek.length, sub: `${k.labels.thisweek} · by ${groupName}`, color: "#3e6b5c" },
     { key: "nextweek", label: "Next week's plan", n: k.nextWeek.length, sub: `${k.labels.nextweek} · by ${groupName}`, color: "#2f5a7a" },
     { key: "thismonth", label: "This month's plan", n: k.thisMonth.length, sub: `${k.labels.thismonth} · by ${groupName}`, color: "#4a6488" },
@@ -83,24 +85,25 @@ export default function PortfolioKpis({ projects, items, where, periods = {}, as
     { key: "review", label: "Management reviews done", n: wt?.review_done ?? 0, pct: wt?.review_sent ? Math.round((wt.review_done / wt.review_sent) * 100) : null, of: wt ? (wt.review_sent ? `of ${wt.review_sent} review${wt.review_sent === 1 ? "" : "s"} sent, marked reviewed` : "no review sent yet this week") : "loading…", sub: wt ? `week of ${fmt(wt.week_start)} · reviewed by management` : "loading…", color: "#6a4f7d" },
   ];
   const t = tiles.find((x) => x.key === sel);
+  const isOver = !!t && OVER.includes(t.key);
   const rows = (list: WorkItem[]) => (
     <ul className="max-h-80 divide-y divide-line overflow-y-auto">{list.map((w) => { const p = k.projOf(w); return (
       <li key={w.id}><button type="button" onClick={() => onOpen(w.id)} className="flex w-full items-center gap-3 px-1 py-2 text-left text-sm hover:bg-surface-2">
         <span className="min-w-0 flex-1"><span className="block truncate text-fg">{w.title}</span><span className="block truncate text-[11px] text-fg-muted">{p?.project.code ?? ""}{w.phase_name ? ` · ${w.phase_name.replace(`${p?.project.code ?? ""} · `, "")}` : ""} · {people(w).join(", ")}</span></span>
-        <span className={cn("shrink-0 text-xs", w.is_overdue ? "font-medium text-danger" : "text-fg-muted")}>{w.is_overdue ? `${w.days_late} d overdue` : `${fmt(begin(w))} → ${fmt(due(w))}`}</span>
+        <span className={cn("shrink-0 text-xs", w.is_overdue ? "font-medium text-danger" : "text-fg-muted")}>{w.is_overdue ? `${days(w.days_late)} overdue` : `${fmt(begin(w))} → ${fmt(due(w))}`}</span>
       </button></li>); })}</ul>
   );
 
   return (
     <section aria-label="Key figures" className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-9">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {tiles.map((x) => (
           <button key={x.key} type="button" onClick={() => { setSel(sel === x.key ? null : x.key); setPick(null); }} aria-pressed={sel === x.key}
             className={cn("wfx-tile relative overflow-hidden p-4 text-left", sel === x.key && "ring-2 ring-brand/40")}>
             <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: x.color }} />
-            <span className="block text-xs font-medium text-fg-muted">{x.label}</span>
-            <span className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-semibold tabular leading-none" style={{ color: x.n ? x.color : undefined }}>{x.n}</span><span className="text-sm font-medium text-fg-muted">{x.pct === null ? "n/a" : `${x.pct ?? pct(x.n)}%`}</span></span>
-            <span className="mt-1 block text-[11px] text-fg-subtle">{x.of ?? `of ${k.open} open tasks`}</span>
+            <span className="flex items-center gap-1 text-xs font-medium text-fg-muted">{x.label}{OVER.includes(x.key) && <MetricInfo k="overdue" />}</span>
+            <span className="mt-1 flex items-baseline gap-2"><span className="text-3xl font-semibold tabular leading-none" style={{ color: x.n ? x.color : undefined }}><CountUp value={x.n} /></span><span className="text-sm font-medium text-fg-muted">{x.pct === null ? "n/a" : `${x.pct ?? pct(x.n)}%`}</span></span>
+            <span className="mt-1 block text-[11px] text-fg-subtle">{x.of ?? `of ${k.open} ${METRIC.openTasks.label}`}</span>
             <span className="mt-0.5 block truncate text-[11px] text-fg-muted" title={x.sub}>{x.sub}</span>
           </button>
         ))}
@@ -108,7 +111,8 @@ export default function PortfolioKpis({ projects, items, where, periods = {}, as
       {t && (t.key === "update" || t.key === "review") && (wt ? <WeeklyLogTable data={wt} focus={t.key} onWeek={shift} /> : <p className="text-sm text-fg-muted">Loading the weekly logs…</p>)}
       {t && t.key !== "update" && t.key !== "review" && (
         <div className="rounded-card border border-line bg-surface p-4 shadow-card">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-sm font-semibold text-primary">{t.label} · {t.n} ({pct(t.n)}% of open tasks)</h3><button type="button" onClick={() => setSel(null)} className="text-xs text-fg-muted underline">Close</button></div>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 className="text-sm font-semibold text-primary">{t.label} · {t.n} ({pct(t.n)}% of {METRIC.openTasks.label})</h3>
+            {isOver && <div role="radiogroup" aria-label="Break down by" className="inline-flex rounded-full border border-line bg-surface-2 p-0.5 text-xs">{(["user", "project", "product", "customer"] as const).map((g) => <button key={g} type="button" role="radio" aria-checked={t.key === g} onClick={() => { setSel(g); setPick(null); }} className={cn("rounded-full px-3 py-1 font-medium", t.key === g ? "bg-brand text-brand-on" : "text-fg-muted hover:text-fg")}>{g === "user" ? "Person" : g[0].toUpperCase() + g.slice(1)}</button>)}</div>}<button type="button" onClick={() => setSel(null)} className="text-xs text-fg-muted underline">Close</button></div>
           {k.groups[t.key].length === 0 ? <p className="py-3 text-sm text-fg-muted">{t.key === "thismonth" ? "Nothing is planned for this month." : t.key === "thisweek" || t.key === "nextweek" ? "Nothing is planned for that week." : "Nothing is overdue."}</p> : (
             <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <ul className="space-y-2">

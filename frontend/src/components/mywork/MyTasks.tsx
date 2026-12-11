@@ -1,5 +1,6 @@
 "use client";
 
+import { CountUp } from "@/components/ui";
 import { CalendarPlus, Check, Copy, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +20,7 @@ import SupportTasks from "@/components/support/SupportTasks";
 import { DecideBar, type Approval } from "@/components/project/ApprovalsPanel";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
+import { dateShort, weekday } from "@/lib/dates";
 
 type Bucket = "overdue" | "today" | "upcoming" | "later" | "nodate";
 type Item = { id: string; title: string; kind: string; parent_id: string | null; project: { id: string; code: string; name: string }; phase_name: string | null; status: string | null; status_category: string | null; is_closed: boolean; start: string | null; finish: string | null; overdue: boolean; days_late: number; bucket: Bucket; roles: string[] };
@@ -173,7 +175,7 @@ export default function MyTasks() {
         className={cn("grid size-6 shrink-0 place-items-center rounded-md border-2 transition-colors focus-visible:outline-none focus-visible:shadow-glow", r.done ? "border-success bg-success text-brand-on" : "border-line-strong bg-surface hover:border-success")}>{r.done && <Check className="size-4" aria-hidden="true" />}</button>
       <Link href={`/projects/${r.project.id}?tab=Plan&task=${r.task_id}`} className={cn("min-w-0 flex-1 truncate text-body font-medium hover:underline", r.done ? "text-fg-muted line-through" : "text-primary")}>{r.item || "Untitled line"}</Link>
       <span className="text-small text-fg-muted">in {r.task}</span>
-      {r.planned && <span className="text-small text-fg-muted">{new Date(r.planned + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}</span>}
+      {r.planned && <span className="text-small text-fg-muted">{dateShort(r.planned)}</span>}
     </li>
   );
   const myLines = (rows?.items ?? []).filter((r) => !project || r.project.id === project);
@@ -224,7 +226,7 @@ export default function MyTasks() {
             {BUCKETS.map((b) => (
               <button key={b.key} type="button" aria-pressed={bucket === b.key} onClick={() => setBucket(bucket === b.key ? "all" : b.key)}
                 className={cn("wfx-tile px-4 py-3.5 text-left transition-shadow", bucket === b.key && "ring-2 ring-brand")}>
-                <span className="text-3xl font-normal leading-none"><span className="tabular">{res.counts[b.key]}</span></span>
+                <span className="text-3xl font-normal leading-none"><span className="tabular"><CountUp value={res.counts[b.key]} /></span></span>
                 <span className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-fg-muted">{b.label}</span>
               </button>
             ))}
@@ -321,7 +323,7 @@ function WeekView({ items, at, onAt, asOf }: { items: (Item & Extra)[]; at: numb
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-7">
         {days.map((d) => (
           <div key={iso(d)} className={cn("min-h-28 rounded-ctl bg-surface-2 p-2.5", iso(d) === asOf && "ring-2 ring-primary")}>
-            <div className="mb-1.5 text-small font-semibold">{d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}</div>
+            <div className="mb-1.5 text-small font-semibold">{weekday(d)}</div>
             {lane(items.filter((i) => i.finish === iso(d)))}
           </div>
         ))}

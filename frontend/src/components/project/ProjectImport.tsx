@@ -10,11 +10,12 @@ import { useToast } from "@/components/ui/toast";
 import { api, apiForm, downloadFile } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
+import { dateTime } from "@/lib/dates";
 
 type Version = { version: number; created_at: string | null; created_by: string | null; source: string | null; tasks: number; milestones: number; detail_lines: number };
 type Rep = { review?: Review | null; can_commit: boolean; blocking: string[]; counts: Record<string, number | boolean>; issues: { severity: string; message: string }[] };
 type Done = { project?: { code: string; name: string }; tasks?: number; version_saved?: { version: number; rows: Record<string, number> }; warnings: string[]; credentials: { name: string; email: string; password: string }[] };
-const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+const when = (iso: string | null) => dateTime(iso, "");
 
 /** Import into a project that already exists: add the file's data on to what is there, or overwrite it (the plan it had is kept as the next numbered version). */
 export function ProjectImportButton({ projectId, onDone }: { projectId: string; onDone: () => void }) {

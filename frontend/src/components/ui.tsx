@@ -1,5 +1,6 @@
 "use client";
 
+import RevealTitle from "@/components/motion/RevealTitle";
 import { EmptyArt } from "@/components/illustrations";
 import { fmt } from "@/lib/plan";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
@@ -46,7 +47,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="wfx-enter mb-6 flex flex-wrap items-end justify-between gap-4 pb-5 [background:linear-gradient(var(--line),var(--line))_bottom/100%_1.5px_no-repeat]">
       <div className="min-w-0">
-        <h1 className="text-h1 font-semibold text-fg">{title}</h1>
+        <RevealTitle text={title} className="text-h1 font-semibold text-fg" />
         {subtitle && <p className="mt-1 max-w-2xl text-body text-fg-muted">{subtitle}</p>}
       </div>
       <div className="flex flex-wrap gap-2">{actions}</div>

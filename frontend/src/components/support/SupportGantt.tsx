@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
 import { STATUS, type SupportTask } from "@/lib/support";
+import { monthYear } from "@/lib/dates";
 
 const DAY = 26;
 const ROW = 34;
@@ -42,7 +43,7 @@ export default function SupportGantt({ tasks, onPatch, onOpen }: { tasks: Suppor
       const left = i;
       const next = new Date(d.getFullYear(), d.getMonth() + 1, 1);
       const end = Math.min(days, diff(from, iso(next)));
-      out.push({ label: d.toLocaleDateString(undefined, { month: "short", year: "numeric" }), left: left * DAY, width: (end - left) * DAY });
+      out.push({ label: monthYear(d), left: left * DAY, width: (end - left) * DAY });
       i = end;
     }
     return out;

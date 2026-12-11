@@ -14,12 +14,13 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import NotificationSettings from "./NotificationSettings";
+import { dateTimeShort, days } from "@/lib/dates";
 
 type N = { id: string; kind: string; title: string; body: string | null; link: string | null; created_at: string; read: boolean };
 type Report = { dry_run: boolean; moved: { project: string; task: string; from: string | null; to: string[]; level: string; days_late: number; step: number }[]; at_top: { project: string; task: string }[]; reset: number; skipped_projects: { project: string; reason: string }[] };
 type Outbox = { items: { id: string; to: string; subject: string; kind: string; status: string; created_at: string }[]; counts: Record<string, number> };
 const KIND: Record<string, { label: string; tone: "warning" | "brand" | "neutral" }> = { escalation: { label: "Escalation", tone: "warning" }, digest: { label: "Weekly digest", tone: "brand" }, info: { label: "Info", tone: "neutral" } };
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (iso: string) => dateTimeShort(iso);
 
 /** Notifications: what happened to you (escalations, the Monday digest), and for an Admin the controls for the delay escalation and the e-mail outbox. */
 export default function NotificationsPage() {
@@ -101,7 +102,7 @@ export default function NotificationsPage() {
             {rep && (
               <div className="rounded-card border border-line bg-surface p-3 text-small">
                 <p className="font-medium">{rep.dry_run ? "Preview: nothing was changed." : "Done."} {rep.moved.length} task(s) {rep.dry_run ? "would move" : "moved"}, {rep.at_top.length} already at the top, {rep.reset} cleared.</p>
-                {rep.moved.length > 0 && <ul className="mt-2 space-y-1">{rep.moved.map((m, i) => <li key={i}>{m.project} · <b>{m.task}</b>: {m.from ?? "nobody"} → {m.to.join(", ")} ({m.level}, step {m.step}, {m.days_late} d late)</li>)}</ul>}
+                {rep.moved.length > 0 && <ul className="mt-2 space-y-1">{rep.moved.map((m, i) => <li key={i}>{m.project} · <b>{m.task}</b>: {m.from ?? "nobody"} → {m.to.join(", ")} ({m.level}, step {m.step}, {days(m.days_late)} late)</li>)}</ul>}
                 {rep.skipped_projects.length > 0 && <ul className="mt-2 space-y-0.5 text-fg-muted">{rep.skipped_projects.map((s, i) => <li key={i}>Skipped {s.project}: {s.reason}.</li>)}</ul>}
               </div>
             )}

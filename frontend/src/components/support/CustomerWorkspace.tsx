@@ -24,6 +24,7 @@ import SupportDashboard, { type DashFilter } from "./SupportDashboard";
 import SupportGantt from "./SupportGantt";
 import { ColumnsDialog, ColumnsIcon, SupportGrid, useSupportColumns } from "./SupportGrid";
 import SupportTaskDialog from "./SupportTaskDialog";
+import { STATUS_LABEL } from "@/lib/planning";
 
 const NONE = "__none";
 type Choice = { id: string; name: string };
@@ -132,7 +133,7 @@ export default function CustomerWorkspace({ id }: { id: string }) {
           {w.projects.length > 0 && (
             <section className="mb-6 overflow-hidden rounded-card border border-line bg-surface">
               <header className="border-b border-line px-5 py-3"><h2 className="text-body font-semibold">Implementation projects</h2></header>
-              <ul className="divide-y divide-line">{w.projects.map((p) => <li key={p.id} className="flex items-center gap-3 px-5 py-2.5"><Badge tone="brand">{p.code}</Badge><Link href={`/projects/${p.id}`} className="font-medium text-primary hover:underline">{p.name}</Link><span className="ml-auto text-small text-fg-muted">{p.status}</span></li>)}</ul>
+              <ul className="divide-y divide-line">{w.projects.map((p) => <li key={p.id} className="flex items-center gap-3 px-5 py-2.5"><Badge tone="brand">{p.code}</Badge><Link href={`/projects/${p.id}`} className="font-medium text-primary hover:underline">{p.name}</Link><span className="ml-auto text-small text-fg-muted">{STATUS_LABEL[p.status as keyof typeof STATUS_LABEL] ?? p.status}</span></li>)}</ul>
             </section>
           )}
         </>

@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
+import { date } from "@/lib/dates";
 
 type Rule = { id: string; name: string; trigger: string; condition: { to_category?: string; min_days?: number; phase_id?: string }; action: string; params: { user_ids?: string[]; message?: string; title?: string; pm_after?: string; top_after?: string }; enabled: boolean; run_count: number; last_run_at: string | null };
 type Member = { id: string; full_name: string };
@@ -139,7 +140,7 @@ export default function RulesTab({ projectId }: { projectId: string }) {
                 <div className="min-w-0 flex-1">
                   <button type="button" disabled={!canWrite} onClick={() => { setFormErr(null); setEdit(fromRule(r)); }} className="block max-w-full truncate text-left text-body font-semibold enabled:hover:underline">{r.name}</button>
                   <p className="text-small text-fg-muted"><b className="text-fg">When</b> {s.when}, <b className="text-fg">then</b> {s.then}.</p>
-                  <p className="text-caption text-fg-subtle">{r.run_count ? `Ran ${r.run_count} time${r.run_count === 1 ? "" : "s"}` : "Has not run yet"}{r.last_run_at ? `, last on ${new Date(r.last_run_at).toLocaleDateString()}` : ""}</p>
+                  <p className="text-caption text-fg-subtle">{r.run_count ? `Ran ${r.run_count} time${r.run_count === 1 ? "" : "s"}` : "Has not run yet"}{r.last_run_at ? `, last on ${date(r.last_run_at)}` : ""}</p>
                 </div>
                 {canWrite && (
                   <span className="flex items-center gap-2">

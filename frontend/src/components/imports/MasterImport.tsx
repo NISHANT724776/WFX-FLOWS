@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge, Button, ErrorBox, Loading, Select } from "@/components/ui";
 import { api, apiForm, downloadFile } from "@/lib/api";
+import { dateTime } from "@/lib/dates";
 
 type Mapping = { index: number; letter: string; header: string; field: string | null; level: string; samples: string[] };
 type Row = { row: number; key: string; action: "create" | "update" | "skip" | "rejected"; values: Record<string, unknown>; messages: string[] };
@@ -250,7 +251,7 @@ export default function MasterImport() {
               <thead><tr><th className="px-3">File</th><th>When</th><th>Result</th><th>Status</th><th /></tr></thead>
               <tbody>{batches.map((b) => (
                 <tr key={b.id}>
-                  <td className="px-3">{b.filename}</td><td className="whitespace-nowrap">{new Date(b.created_at).toLocaleString()}</td>
+                  <td className="px-3">{b.filename}</td><td className="whitespace-nowrap">{dateTime(b.created_at)}</td>
                   <td className="text-xs text-slate-600">{Object.entries(b.summary?.counts ?? {}).map(([k, n]) => `${n} ${k}`).join(", ") || "no new records"}</td>
                   <td><Badge tone={b.status === "committed" ? "green" : "slate"}>{b.status.replace("_", " ")}</Badge></td>
                   <td className="px-3 text-right">{b.status === "committed" && <Button variant="ghost" disabled={busy} onClick={() => void rollback(b.id)}>Undo</Button>}</td>

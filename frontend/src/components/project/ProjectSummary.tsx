@@ -1,9 +1,8 @@
 "use client";
 
-import { EffortSummary } from "./EffortPanel";
-import { AlertTriangle, CalendarClock, CheckCircle2, FileText, Flag, UserCheck } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Flag, UserCheck } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Badge, Card } from "@/components/ui/display";
 import { ProgressBar, ProgressRing } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +16,9 @@ import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
+import { MetricInfo } from "@/components/ui/metric-info";
+import { METRIC, type MetricKey } from "@/lib/metric-defs";
+import { days } from "@/lib/dates";
 
 type Row = { id: string; title: string; phase: string | null; finish: string | null; days_late: number; slip: number; who: string | null; kind?: "finish" | "start" };
 /** Which tab holds the late items of each source. */
@@ -25,7 +27,8 @@ const LATE_TAB: Record<string, string> = { plan_task: "Plan", tracker_event: "Da
 type Sum = {
   as_of: string; health: "green" | "amber" | "red"; health_reasons: string[]; progress: number; go_live: string | null;
   late_by_source?: { key: string; label: string; count: number }[]; late_items?: number; open_items?: number;
-  counts: { total: number; done: number; in_progress: number; not_started: number; blocked: number; late: number; due_soon: number };
+  counts: { total: number; done: number; in_progress: number; not_started: number; blocked: number; late: number; overdue?: number; due_soon: number };
+  prev?: { as_of: string; late: number; overdue: number; late_items: number };
   late: Row[]; due_soon: Row[]; milestones: { id: string; name: string; total: number; done: number; late: number; finish: string | null; pct: number }[];
   blocked_by_late: { id: string; title: string; waiting_on: string; waiting_on_id: string; days_late: number }[];
   people: { user_id: string; name: string; open: number; late: number }[];
@@ -36,11 +39,18 @@ const HEALTH = {
   amber: { label: "At risk", box: "bg-surface border-l-[6px] border-l-warning", text: "text-warning", tone: "warning" as const },
   red: { label: "Off track", box: "bg-surface border-l-[6px] border-l-danger", text: "text-danger", tone: "danger" as const },
 };
-const size = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n > 1e3 ? `${Math.round(n / 1e3)} KB` : `${n} B`);
 
-function Tile({ icon: I, label, value, hint, tone, onClick }: { icon: typeof Flag; label: string; value: number | string; hint?: string; tone: string; onClick?: () => void }) {
+/** "▲ 3 vs 7 days ago" under a late figure: up is bad, so up is red and down is green. */
+function Trend({ now, before }: { now: number; before?: number }) {
+  if (before === undefined) return null;
+  const d = now - before;
+  if (d === 0) return <div className="text-xs text-fg-subtle">same as 7 days ago</div>;
+  return <div className={cn("text-xs font-medium", d > 0 ? "text-danger" : "text-success")}>{d > 0 ? "▲" : "▼"} {Math.abs(d)} vs 7 days ago</div>;
+}
+
+function Tile({ icon: I, label, value, hint, tone, onClick, info, trend }: { icon: typeof Flag; label: string; value: number | string; hint?: string; tone: string; onClick?: () => void; info?: MetricKey; trend?: ReactNode }) {
   const inner = (<><span className={cn("grid size-9 place-items-center rounded-full", tone)}><I className="size-[18px]" aria-hidden /></span>
-    <div className="min-w-0"><div className="text-h2 font-semibold tabular leading-none text-fg">{value}</div><div className="mt-1 text-small text-fg-muted">{label}</div>{hint && <div className="text-xs text-fg-subtle">{hint}</div>}</div></>);
+    <div className="min-w-0"><div className="text-h2 font-semibold tabular leading-none text-fg">{value}</div><div className="mt-1 flex items-center gap-1 text-small text-fg-muted">{label}{info && <MetricInfo k={info} />}</div>{hint && <div className="text-xs text-fg-subtle">{hint}</div>}{trend}</div></>);
   const cls = "wfx-tile flex items-start gap-3 rounded-card border-[1.5px] border-card-edge bg-surface px-4 py-4 text-left shadow-card";
   return onClick ? <button type="button" onClick={onClick} className={cn(cls, "transition-transform hover:-translate-y-0.5")}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
@@ -105,7 +115,7 @@ export default function ProjectSummary({ projectId, onTab, onHierarchy }: { proj
   const [s, setS] = useState<Sum | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [attn, setAttn] = useState<"late" | "soon" | "wait">("late");
-  const load = useCallback(async () => { try { setErr(null); setS(await api<Sum>(`/projects/${projectId}/summary`)); } catch (e) { setErr(e instanceof Error ? e.message : "Could not load the summary"); } }, [projectId]);
+  const load = useCallback(async () => { try { setErr(null); setS(await api<Sum>(`/projects/${projectId}/summary?trend=true`)); } catch (e) { setErr(e instanceof Error ? e.message : "Could not load the summary"); } }, [projectId]);
   useEffect(() => { void load(); }, [load]);
 
   if (err) return <ErrorState description={err} onRetry={load} />;
@@ -124,7 +134,7 @@ export default function ProjectSummary({ projectId, onTab, onHierarchy }: { proj
           <div className="flex flex-wrap items-center gap-2"><h2 className={cn("text-h2 font-semibold", h.text)}>{h.label}</h2><Badge tone="neutral">as of {fmt(s.as_of)}</Badge>{s.go_live && <Badge tone="brand">Go-live {fmt(s.go_live)}</Badge>}</div>
           <p className="mt-1 text-body text-fg">{s.health_reasons.map((r) => r.replace(/\.$/, "")).join(" · ").replace(/^./, (c) => c.toUpperCase())}.</p>
           {!!s.late_by_source?.length && (
-            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-small"><span className="text-fg-muted">Late across the project:</span>
+            <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-small"><span className="inline-flex items-center gap-1 text-fg-muted">{METRIC.lateItems.label} by source<MetricInfo k="lateItems" />:</span>
               {s.late_by_source.map((x) => <button key={x.key} type="button" onClick={() => onTab(LATE_TAB[x.key] ?? "Dashboard")} className="rounded-full border border-danger/30 bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger hover:border-danger">{x.label} {x.count}</button>)}
             </p>
           )}
@@ -132,20 +142,21 @@ export default function ProjectSummary({ projectId, onTab, onHierarchy }: { proj
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile icon={AlertTriangle} label="Overdue" value={c.late} tone="bg-danger-soft text-danger" hint={c.late ? "needs action" : "all good"} onClick={() => onTab("Dashboard")} />
-        <Tile icon={CalendarClock} label="Due in 14 days" value={c.due_soon} tone="bg-warning-soft text-warning" onClick={() => onTab("Plan")} />
+      {/* the three "late" figures side by side, each with what it counts and how it moved in a week */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <Tile icon={AlertTriangle} label={METRIC.latePlan.label} info="latePlan" value={c.late} tone="bg-danger-soft text-danger" onClick={() => setAttn("late")} trend={<Trend now={c.late} before={s.prev?.late} />} />
+        <Tile icon={AlertTriangle} label={METRIC.overdue.label} info="overdue" value={c.overdue ?? 0} tone="bg-danger-soft text-danger" onClick={() => setAttn("late")} trend={<Trend now={c.overdue ?? 0} before={s.prev?.overdue} />} />
+        <Tile icon={AlertTriangle} label={`${METRIC.lateItems.label} (all sources)`} info="lateItems" value={s.late_items ?? 0} hint={s.open_items ? `of ${s.open_items} open items` : undefined} tone="bg-warning-soft text-warning" trend={<Trend now={s.late_items ?? 0} before={s.prev?.late_items} />} />
+        <Tile icon={CalendarClock} label="Due in 14 days" value={c.due_soon} tone="bg-info-soft text-info" onClick={() => setAttn("soon")} />
         <Tile icon={UserCheck} label="Waiting approval" value={s.approvals_waiting} tone="bg-peach-soft text-primary" />
-        <Tile icon={FileText} label="Files" value={s.attachments.count} hint={size(s.attachments.bytes)} tone="bg-blue-soft text-primary" onClick={() => onTab("Files")} />
       </div>
-      <EffortSummary projectId={projectId} onOpen={() => onTab("Dashboard")} />
 
       <div className="grid gap-5 lg:grid-cols-5">
         <Card className="p-5 lg:col-span-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-h3 font-semibold"><AlertTriangle className="size-4" aria-hidden />Work that needs attention</h3>
             <div className="inline-flex rounded-lg bg-surface-2 p-0.5" role="tablist" aria-label="Work that needs attention">
-              {([["late", "Overdue", c.late], ["soon", "Due in 14 days", c.due_soon], ["wait", "Blocked", s.blocked_by_late.length]] as const).map(([k, label, n]) => (
+              {([["late", "Late", c.late], ["soon", "Due in 14 days", c.due_soon], ["wait", "Blocked", s.blocked_by_late.length]] as const).map(([k, label, n]) => (
                 <button key={k} type="button" role="tab" aria-selected={attn === k} onClick={() => setAttn(k)} className={cn("rounded-ctl px-3 py-1 text-small transition-colors", attn === k ? "bg-surface font-medium text-primary shadow-sm" : "text-fg-muted hover:text-fg")}>{label} <span className="tabular-nums">{n}</span></button>
               ))}
             </div>
@@ -158,7 +169,7 @@ export default function ProjectSummary({ projectId, onTab, onHierarchy }: { proj
               <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 py-2.5">
                 <Link href={link(r.id)} className="min-w-0 flex-1 truncate text-body font-medium text-fg hover:underline">{r.title}</Link>
                 <span className="text-small text-fg-muted">{r.who ?? "Unassigned"}</span>
-                <Badge tone="danger">{r.kind === "start" ? `starts ${r.days_late} d overdue` : `${r.days_late} d overdue`}</Badge>
+                <Badge tone="danger">{r.kind === "start" ? `starts ${days(r.days_late)} overdue` : `${days(r.days_late)} overdue`}</Badge>
               </li>
             ))}</ul>
           )}
@@ -175,7 +186,7 @@ export default function ProjectSummary({ projectId, onTab, onHierarchy }: { proj
               <>
                 {s.blocked_by_late.length === 0 ? <p className="mt-3 text-small text-fg-muted">Nothing is blocked by an overdue predecessor.</p> : (
             <ul className="mt-3 space-y-2.5">{s.blocked_by_late.map((b) => (
-              <li key={b.id + b.waiting_on_id} className="text-small"><Link className="font-medium text-primary hover:underline" href={link(b.id)}>{b.title}</Link><div className="text-fg-muted">waits on <Link className="hover:underline" href={link(b.waiting_on_id)}>{b.waiting_on}</Link> ({b.days_late} d late)</div></li>
+              <li key={b.id + b.waiting_on_id} className="text-small"><Link className="font-medium text-primary hover:underline" href={link(b.id)}>{b.title}</Link><div className="text-fg-muted">waits on <Link className="hover:underline" href={link(b.waiting_on_id)}>{b.waiting_on}</Link> ({days(b.days_late)} late)</div></li>
             ))}</ul>
           )}
               </>

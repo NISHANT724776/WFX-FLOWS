@@ -6,8 +6,9 @@ import { useMemo, useState } from "react";
 import { cn } from "@/lib/cn";
 import { fmt } from "@/lib/plan";
 import { HealthPill, type Insight } from "./parts";
+import { month } from "@/lib/dates";
+import { STATE } from "@/lib/status-colors";
 
-const STATE: Record<string, { c: string; l: string }> = { done: { c: "#3e7a5c", l: "Done" }, in_progress: { c: "#2f5a7a", l: "In progress" }, overdue: { c: "#a8403c", l: "Overdue" }, upcoming: { c: "#c9ced8", l: "Not started" } };
 const ms = (d: string) => Date.parse(`${d.slice(0, 10)}T00:00:00Z`);
 
 /**
@@ -23,7 +24,7 @@ export default function PortfolioGantt({ groups, asOf }: { groups: { key: string
     const a = new Date(Math.min(...ds, ms(asOf))), b = new Date(Math.max(...ds, ms(asOf)));
     const from = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), 1), to = Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + 1, 1);
     const months: { at: number; label: string; year: boolean }[] = [];
-    for (let d = new Date(from); d.getTime() < to; d.setUTCMonth(d.getUTCMonth() + 1)) months.push({ at: d.getTime(), label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), year: d.getUTCMonth() === 0 || months.length === 0 });
+    for (let d = new Date(from); d.getTime() < to; d.setUTCMonth(d.getUTCMonth() + 1)) months.push({ at: d.getTime(), label: month(d), year: d.getUTCMonth() === 0 || months.length === 0 });
     return { from, to, months };
   }, [all, asOf]);
   if (!range) return <p className="rounded-card border border-dashed border-line p-8 text-center text-sm text-fg-muted">No project has dates yet, so there is nothing to draw.</p>;
