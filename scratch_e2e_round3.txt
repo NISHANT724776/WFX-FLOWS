@@ -1,0 +1,133 @@
+[WebServer] D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+[WebServer]   from starlette.testclient import TestClient as TestClient  # noqa
+[WebServer] C:\Users\nishant.s\AppData\Local\Programs\Python\Python314\Lib\contextlib.py:148: SAWarning: Skipped unsupported reflection of expression-based index uq_customers_email_lower
+[WebServer]   next(self.gen)
+[WebServer] C:\Users\nishant.s\AppData\Local\Programs\Python\Python314\Lib\contextlib.py:148: SAWarning: Skipped unsupported reflection of expression-based index uq_users_email_lower
+[WebServer]   next(self.gen)
+[WebServer] MAIL (development, not sent) to=nishant@wfx.test subject=Task assigned to you: Prepare the sign-off pack
+[WebServer] Gaurav assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Prepare the sign-off pack
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=ee01ab14-24e1-4b60-8cc2-0c384dac8e05
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=You will be notified about: Prepare the sign-off pack
+[WebServer] Gaurav added you as a notification user for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Prepare the sign-off pack
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=ee01ab14-24e1-4b60-8cc2-0c384dac8e05
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Task assigned to you: Collect the figures
+[WebServer] Nishant assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Collect the figures
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=696e1ebe-1ad5-411d-965b-892e020dc730
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Task assigned to you: Review the totals
+[WebServer] Nishant assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Review the totals
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=414fe6b1-c306-41ad-8cc5-2f81411f93ff
+[WebServer] INFO:     Started server process [20064]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8100 (Press CTRL+C to quit)
+
+Running 18 tests using 1 worker
+
+  ok  1 e2e\three-people.spec.ts:17:1 › all three people can sign in, each as themselves (12.2s)
+  ok  2 e2e\three-people.spec.ts:28:1 › Nishant sees the task Gaurav gave him, and its notification (4.8s)
+[WebServer] MAIL (development, not sent) to=nishant@wfx.test subject=Vaibhav updated 'Collect the figures': Done
+[WebServer] E2E-1 � Collect the figures is now Done.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=696e1ebe-1ad5-411d-965b-892e020dc730
+[WebServer] MAIL (development, not sent) to=gaurav@wfx.test subject=Vaibhav updated 'Collect the figures': Done
+[WebServer] E2E-1 � Collect the figures is now Done.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=696e1ebe-1ad5-411d-965b-892e020dc730
+  ok  3 e2e\three-people.spec.ts:37:1 › Vaibhav marks his own work done and Nishant is told (9.8s)
+  ok  4 e2e\three-people.spec.ts:55:1 › the project summary opens for a team member (6.1s)
+  ok  5 e2e\three-people.spec.ts:62:1 › a person saves their notification settings and they stay (3.9s)
+  ok  6 e2e\three-people.spec.ts:74:1 › a team member who opens an admin page gets a clear no-access page (3.0s)
+[WebServer] MAIL (development, not sent) to=nishant@wfx.test subject=Vaibhav is blocked on 'Review the totals'
+[WebServer] E2E-1 � Review the totals is now Blocked. Reason: Waiting for the customer to confirm the scope.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=414fe6b1-c306-41ad-8cc5-2f81411f93ff
+[WebServer] MAIL (development, not sent) to=gaurav@wfx.test subject=Vaibhav is blocked on 'Review the totals'
+[WebServer] E2E-1 � Review the totals is now Blocked. Reason: Waiting for the customer to confirm the scope.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Plan&task=414fe6b1-c306-41ad-8cc5-2f81411f93ff
+  ok  7 e2e\three-people.spec.ts:81:1 › Vaibhav says he is blocked, with a reason, and Nishant is told why (10.5s)
+  ok  8 e2e\three-people.spec.ts:99:1 › the portfolio report lists the project and opens a status report (7.2s)
+  ok  9 e2e\three-people.spec.ts:107:1 › search finds a task from anywhere (3.5s)
+  ok 10 e2e\three-people.spec.ts:115:1 › a customer sees progress but not the internal tabs (3.1s)
+  ok 11 e2e\three-people.spec.ts:122:1 › pop-ups fit a short screen and scroll inside instead of running off it (4.9s)
+[WebServer] MAIL (development, not sent) to=vikram.das@wfx-test.example subject=Gaurav asks you to approve: Blueprint sign-off
+[WebServer] Please confirm the blueprint is complete
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/88574d65-0070-4cde-b282-a653032b9cba?tab=Plan&task=f6a742c4-8a45-4ec3-b2f5-f0f92dc5eecb
+[WebServer] MAIL (development, not sent) to=aditi.rao@wfx-test.example subject=Gaurav asks you to approve: Go-live
+[WebServer] Final go / no-go
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/88574d65-0070-4cde-b282-a653032b9cba?tab=Plan&task=ed734c36-d9a6-495d-86ee-fe935af429b6
+[WebServer] MAIL (development, not sent) to=aditi.rao@wfx-test.example subject=3 tasks assigned to you in NW-ERP-1
+[WebServer] Gaurav made you responsible for: Kick-off meeting, Cut-over rehearsal, Go-live.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=aditi.rao@wfx-test.example subject=You will follow 3 tasks in NW-ERP-1
+[WebServer] Gaurav added you as a notification user on: Collect requirements, Blueprint sign-off, User acceptance testing.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=meera.joshi@northwind.example subject=2 tasks assigned to you in NW-ERP-1
+[WebServer] Gaurav made you responsible for: Blueprint sign-off, User acceptance testing.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=meera.joshi@northwind.example subject=You will follow 2 tasks in NW-ERP-1
+[WebServer] Gaurav added you as a notification user on: Kick-off meeting, Go-live.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=karan.shah@wfx-test.example subject=5 tasks assigned to you in NW-ERP-1
+[WebServer] Gaurav made you responsible for: Collect requirements, Finance requirements, Configure masters, Configure finance, Load opening balances.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=isha.patel@wfx-test.example subject=3 tasks assigned to you in NW-ERP-1
+[WebServer] Gaurav made you responsible for: Warehouse requirements, Configure warehouse, Extract legacy data.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=vikram.das@wfx-test.example subject=1 task assigned to you in NW-ERP-1
+[WebServer] Gaurav made you responsible for: Integration testing.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=vikram.das@wfx-test.example subject=You will follow 1 task in NW-ERP-1
+[WebServer] Gaurav added you as a notification user on: Go-live.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+  ok 12 e2e\three-people.spec.ts:139:1 › Smart Import > Full setup: check a file, create everything, open the project (7.8s)
+[WebServer] MAIL (development, not sent) to=priya@replace-me.example subject=20 tasks assigned to you in MARLOWE-FULL
+[WebServer] Gaurav made you responsible for: Discovery Workshops, Discovery Workshops - PLM, Discovery Workshops - ERP, Discovery Workshops - CRM, Requirements Submission, Requirements Submission - PLM and 14 more.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=neha@replace-me.example subject=16 tasks assigned to you in MARLOWE-FULL
+[WebServer] Gaurav made you responsible for: Requirements Sign off, Requirements Sign off - PLM, Requirements Sign off - ERP, Requirements Sign off - CRM, Design - Prototype Review, Design - Prototype Review - PLM and 10 more.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=rohan@replace-me.example subject=12 tasks assigned to you in MARLOWE-FULL
+[WebServer] Gaurav made you responsible for: Design - Prototype Build, Design - Prototype Build - PLM, Design - Prototype Build - ERP, Design - Prototype Build - CRM, Build - Development, Build - Development - PLM and 6 more.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+[WebServer] MAIL (development, not sent) to=meena@replace-me.example subject=8 tasks assigned to you in MARLOWE-FULL
+[WebServer] Gaurav made you responsible for: Build - Development, Build - Development - PLM, Build - Development - ERP, Build - Development - CRM, Build - QA, Build - QA - PLM and 2 more.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/my-tasks
+  ok 13 e2e\three-people.spec.ts:153:1 › Smart Import: convert a tracker workbook, then upload the result (8.4s)
+  ok 14 e2e\three-people.spec.ts:168:1 › the floating Activity log shows who changed what, on the project and on each tab (5.5s)
+  ok 15 e2e\three-people.spec.ts:182:1 › every page has back and forward buttons (5.0s)
+  ok 16 e2e\three-people.spec.ts:193:1 › the project hierarchy shows one chart, and no separate escalation matrix (4.6s)
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Nishant mentioned you in the E2E-1 chat
+[WebServer] @Vaibhav please check the totals
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/907da637-8262-406b-9328-ccbee5c2aa90?tab=Chat
+  ok 17 e2e\three-people.spec.ts:202:1 › project chat: tag a teammate with @, they see it with an unread badge, and the admin can read it (17.5s)
+  ok 18 e2e\three-people.spec.ts:238:1 › ticking a task in the plan marks it done and fills the actual date; unticking clears it (7.6s)
+
+  18 passed (2.9m)

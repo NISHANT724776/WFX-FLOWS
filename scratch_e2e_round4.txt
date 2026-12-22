@@ -1,0 +1,70 @@
+[WebServer] D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+[WebServer]   from starlette.testclient import TestClient as TestClient  # noqa
+[WebServer] C:\Users\nishant.s\AppData\Local\Programs\Python\Python314\Lib\contextlib.py:148: SAWarning: Skipped unsupported reflection of expression-based index uq_customers_email_lower
+[WebServer]   next(self.gen)
+[WebServer] C:\Users\nishant.s\AppData\Local\Programs\Python\Python314\Lib\contextlib.py:148: SAWarning: Skipped unsupported reflection of expression-based index uq_users_email_lower
+[WebServer]   next(self.gen)
+[WebServer] MAIL (development, not sent) to=nishant@wfx.test subject=Task assigned to you: Prepare the sign-off pack
+[WebServer] Gaurav assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Prepare the sign-off pack
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/5ce8892c-9bcf-4474-89ff-e45c0d453e74?tab=Plan&task=c8640bb5-1ee3-488c-8419-f6ae7794124f
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=You will be notified about: Prepare the sign-off pack
+[WebServer] Gaurav added you as a notification user for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Prepare the sign-off pack
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/5ce8892c-9bcf-4474-89ff-e45c0d453e74?tab=Plan&task=c8640bb5-1ee3-488c-8419-f6ae7794124f
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Task assigned to you: Collect the figures
+[WebServer] Nishant assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Collect the figures
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/5ce8892c-9bcf-4474-89ff-e45c0d453e74?tab=Plan&task=1412fc63-50ed-47b8-a607-437fe38c2cb0
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Task assigned to you: Review the totals
+[WebServer] Nishant assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Review the totals
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/5ce8892c-9bcf-4474-89ff-e45c0d453e74?tab=Plan&task=f4ccaa6c-d4ca-47a4-aba1-48ca6b0899f4
+[WebServer] INFO:     Started server process [28188]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8100 (Press CTRL+C to quit)
+
+Running 1 test using 1 worker
+
+  x  1 e2e\three-people.spec.ts:253:1 › every detail line has a tick: it counts as done, and can be reopened (1.0m)
+
+
+  1) e2e\three-people.spec.ts:253:1 › every detail line has a tick: it counts as done, and can be reopened 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: /detailed view of this task|Details \(/ }).first()
+
+
+      254 |   await signIn(page, "gaurav@wfx.test");
+      255 |   await page.goto(`/projects/${project()}?tab=Plan`);
+    > 256 |   await page.getByRole("button", { name: /detailed view of this task|Details \(/ }).first().click();
+          |                                                                                             ^
+      257 |   const dlg = page.getByRole("dialog");
+      258 |   await dlg.getByRole("button", { name: /Add row/ }).click();
+      259 |   await dlg.getByRole("button", { name: "Mark line 1 as done" }).click();
+        at D:\Project Management Tool\frontend\e2e\three-people.spec.ts:256:93
+
+    Error Context: test-results\three-people-every-detail--694a1-as-done-and-can-be-reopened\error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results\three-people-every-detail--694a1-as-done-and-can-be-reopened\trace.zip
+    Usage:
+
+        npx playwright show-trace test-results\three-people-every-detail--694a1-as-done-and-can-be-reopened\trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    e2e\three-people.spec.ts:253:1 › every detail line has a tick: it counts as done, and can be reopened 

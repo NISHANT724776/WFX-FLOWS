@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support after Implementation</title>
+<meta name="claude:search" content="A design study for adding a Support phase after Implementation in a project management app. It maps what the app has today, then compares five ways to build Support, each with a structure diagram and a step-by-step workflow, an issue lifecycle diagram and a recommendation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm engineering memo; plain words, every decision visible.
+   IDEA: a railway timetable: each approach is a line with stops (steps) and junctions (decisions).
+   PICTURE: hand-drawn flow diagrams: grey boxes = exists today, red boxes = new.
+   COLOUR and TYPE: white, black, signal red, one grey; Archivo wide for titles, Archivo for text.
+   LAYOUT: strict left edge, numbers hanging in a left column, thick rules between approaches. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#ececec);--grey:light-dark(#666,#a0a0a0);--line:light-dark(#d6d6d6,#333);--soft:light-dark(#f2f2f2,#1b1b1b);--red:light-dark(#e4002b,#ff4d6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-stretch:112%;font-weight:800;line-height:1.08;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(26px,3.2vw,36px);border-top:6px solid var(--ink);padding-top:18px;margin-top:8px}
+h3{font-size:19px;margin-top:26px}
+p,li{max-width:72ch}.lead{font-size:19px}.muted{color:var(--grey)}
+.red{color:var(--red)}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:8px 12px;border-radius:4px;font-size:14px;min-height:40px;display:inline-flex;align-items:center}
+nav a:hover,nav a:focus-visible{border-color:var(--ink)}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:72px}
+.verdict{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px}
+@media(max-width:760px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.box{border:1px solid var(--line);padding:16px 18px;border-radius:4px}
+.box.hot{border:2px solid var(--red)}
+.box h4{margin:0 0 6px;font-size:15px;font-stretch:112%}
+figure{margin:18px 0 8px}.figwrap{overflow-x:auto}.figwrap svg{display:block;width:100%;min-width:720px;height:auto}
+figcaption{font-size:14px;color:var(--grey);margin-top:6px;max-width:80ch}
+svg text{fill:var(--ink);font-family:Archivo,system-ui,sans-serif}
+svg .n rect{fill:var(--soft);stroke:var(--grey);stroke-width:1.2}
+svg .n.new rect{fill:var(--bg);stroke:var(--red);stroke-width:2}
+svg .n.ext rect{fill:var(--bg);stroke:var(--ink);stroke-dasharray:5 4}
+svg .e{fill:none;stroke:var(--grey);stroke-width:1.5}
+svg .lb rect{fill:var(--bg)}svg .lb text{font-size:12px;fill:var(--grey)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--grey);margin:6px 0}
+.legend i{display:inline-block;width:22px;height:14px;vertical-align:-2px;margin-right:6px;border:1.2px solid var(--grey);background:var(--soft)}
+.legend i.new{border:2px solid var(--red);background:var(--bg)}.legend i.ext{border:1.2px dashed var(--ink);background:var(--bg)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;text-align:left;vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td.c{text-align:center;white-space:nowrap}
+.scroll{overflow-x:auto}
+ol.steps{list-style:none;padding:0;margin:10px 0;counter-reset:s}
+ol.steps>li{display:grid;grid-template-columns:44px 128px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line);max-width:none;counter-increment:s}
+ol.steps>li::before{content:counter(s);font-stretch:125%;font-weight:800;font-size:24px;line-height:1;color:var(--red)}
+.who{font-size:13px;font-weight:700;border:1px solid var(--ink);border-radius:3px;padding:2px 7px;height:max-content;width:max-content;max-width:100%}
+.who.sys{border-style:dashed}.who.cus{border-color:var(--red);color:var(--red)}
+@media(max-width:600px){ol.steps>li{grid-template-columns:34px minmax(0,1fr)}ol.steps>li .who{grid-column:2}ol.steps>li .what{grid-column:2}}
+.ifs{margin:8px 0 0;padding-left:18px;font-size:15px}.ifs li{margin:3px 0}
+.pc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+@media(max-width:760px){.pc{grid-template-columns:minmax(0,1fr)}}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:3px;background:var(--ink);color:var(--bg);margin-left:8px;vertical-align:4px;font-stretch:100%}
+.tag.rec{background:var(--red);color:#fff}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div class="band">
+<h1>Adding Support after Implementation: five ways to build it in WFX Flow</h1>
+<p class="lead">I read the whole app first: projects, plan and tasks, the project tree, escalation, access, UAT, delivery and helpdesk records. <strong>My recommendation is Approach 2: a linked Support project.</strong> At handover, a new project of type “Support” is created next to the implementation project. It has its own hierarchy, an issue register with unique IDs, and tasks that open and close with each issue. The implementation project is closed and kept read-only, so none of its history changes.</p>
+<p class="muted">Every diagram uses the same key. Grey boxes already exist in the app today; red boxes would be new.</p>
+<div class="legend"><span><i></i>Exists today</span><span><i class="new"></i>New</span><span><i class="ext"></i>Outside system</span></div>
+</div>
+
+<nav class="scroll" aria-label="Sections">
+<a href="#today">1 What exists today</a><a href="#needs">2 What you need</a><a href="#shared">3 Common to all five</a>
+<a href="#a1">A1 Phase switch</a><a href="#a2">A2 Linked project</a><a href="#a3">A3 Support desk</a><a href="#a4">A4 Support tab</a><a href="#a5">A5 Helpdesk sync</a>
+<a href="#compare">Comparison</a><a href="#decide">Decisions for you</a>
+</nav>
+
+<section class="band" id="today">
+<h2>1. What the app has today</h2>
+<p>Everything in WFX Flow hangs off one <strong>project</strong>. A project has a plan (milestones and tasks), one project tree (drawn with the Hierarchy button), UAT, Delivered records and dashboards. The project tree controls three things: who can open the project, who a late task escalates to, and who counts as management on each side, WFX or customer.</p>
+<figure><div class="figwrap"><svg id="d-today" role="img" aria-label="Today, one project has a plan, one project tree, UAT and delivery records; late tasks escalate to the box above in the tree."></svg></div>
+<figcaption>Today: one project, one tree. Escalation only looks at late plan tasks and moves each one up the tree, one box at a time.</figcaption></figure>
+
+<div class="scroll"><table class="stack">
+<thead><tr><th>Area</th><th>What it does today</th><th>Useful for Support?</th></tr></thead>
+<tbody>
+<tr><td>Project</td><td>Status is Draft, Active, On hold or Closed. Stage is free text with a history. There is a go-live date, and each product also has its own go-live date. <strong>There is no project type and no phase.</strong></td><td>Needs a type, or a phase, to mark a project as Support.</td></tr>
+<tr><td>Plan tasks</td><td>Milestones hold tasks. Each task has an owner and helpers, a Responsible user and a Notification user, Planned, Revised and Actual dates, and a % complete. Customer users can be made responsible. Marking a task Done fills its actual finish date and counts it in the closure KPIs.</td><td>Yes. Support tasks can be ordinary plan tasks with an issue ID added.</td></tr>
+<tr><td>Project tree</td><td>One tree per project. It decides access, escalation (the box above), management (the top of each branch) and the customer side. One person has one box; a second team is shown with a membership link.</td><td>Yes, but a project only has <strong>one</strong> tree. Support needs a different one.</td></tr>
+<tr><td>Team charts</td><td>Each project can also hold separate team charts (department, then team). These are drawn but do not drive escalation.</td><td>Could hold a Support team (Approach 4).</td></tr>
+<tr><td>Escalation</td><td>Runs every day at 18:00 IST, for late tasks in Active projects only. The task moves one box up every 2 working days. The PM is told after 3 days and top management after 5. Weekly mails also go out. Escalation levels L1 24h, L2 48h and L3 72h exist, but <strong>no timer uses those hours</strong>.</td><td>The same engine can escalate late support tasks. The unused hours could become SLA times.</td></tr>
+<tr><td>UAT defects</td><td>Each defect gets an ID like DEF-001, plus severity, status (open, in fix, retest, closed or rejected), a resolution, and a link to its scenario.</td><td>The closest thing to an issue today. Its pattern of IDs and statuses can be copied.</td></tr>
+<tr><td>Delivered items</td><td>Development tickets carrying a <strong>helpdesk number</strong>. They have functional, product, tech and QA owners, and stage dates from spec to dev, QA, UAT and customer release.</td><td>Shows that dev → QA → customer stages and external ticket numbers are already a business reality.</td></tr>
+<tr><td>Helpdesk, Register, Actions, Pending</td><td>Helpdesk items are imported from Excel. The Register (risk, issue, decision) has no visible ID and its tab is hidden. Action items can be escalated and reopened. Pending items record who is holding them: customer or WFX.</td><td>Ideas to reuse; none of them is an issue register.</td></tr>
+<tr><td>People</td><td>The roles include developer, qa and project manager. The designations include Product manager, Product owner and Customer contact. Customer accounts only see their own customer's projects, but <strong>they see everything inside them</strong>.</td><td>Dev, QA and Product people already exist. Customers need a customer-safe view.</td></tr>
+</tbody></table></div>
+<div class="box hot"><h4>What is missing for Support</h4>
+No project type or phase. No issue record with a unique ID that drives tasks. No SLA timer. Only one hierarchy per project. Customers see internal items. The customer portal is still a placeholder.</div>
+</section>
+
+<section class="band" id="needs">
+<h2>2. What you asked for, in testable terms</h2>
+<ol class="steps">
+<li><span class="who">Keep</span><span class="what">Implementation information stays stored and unchanged: plan, dates, UAT, delivery, files and the old hierarchy.</span></li>
+<li><span class="who">Hierarchy</span><span class="what">Support has its own, different hierarchy: support desk, L2, Dev, QA, Product and customer contacts.</span></li>
+<li><span class="who">Issue ID</span><span class="what">Every support task links to a unique issue ID, and the issue decides when its tasks are complete.</span></li>
+<li><span class="who">Assign</span><span class="what">An issue or task can be with a WFX user, a customer, a developer, QA or Product.</span></li>
+<li><span class="who">Implied</span><span class="what">Response and resolution times (SLA), escalation when they slip, and reports across both phases.</span></li>
+</ol>
+</section>
+
+<section class="band" id="shared">
+<h2>3. Common to all five approaches</h2>
+<p>These parts behave the same whichever approach you pick. Only where they are stored changes.</p>
+
+<h3>3a. The life of a customer engagement</h3>
+<figure><div class="figwrap"><svg id="d-life" role="img" aria-label="Implementation, go-live, hypercare, handover, support, contract end; an enhancement becomes a change request and new implementation work."></svg></div>
+<figcaption>Hypercare is the short period after go-live when the implementation team still fixes things. Handover is the moment Support takes over. An enhancement found in Support goes back as new implementation work.</figcaption></figure>
+
+<h3>3b. Handover checklist: every open item has one of five fates</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Open item at handover</th><th>Finish first</th><th>Close as not needed</th><th>Turn into an issue</th><th>Carry over as a task</th><th>Move to a change request</th></tr></thead>
+<tbody>
+<tr><td>Plan task</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td></tr>
+<tr><td>UAT defect (DEF-…)</td><td class="c">✓</td><td class="c">✓ (rejected)</td><td class="c">✓ keeps the DEF number as its origin</td><td class="c">–</td><td class="c">–</td></tr>
+<tr><td>Delivered item not yet released</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">–</td><td class="c">✓</td></tr>
+<tr><td>Pending with customer / WFX</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td class="c">–</td></tr>
+</tbody></table></div>
+<p>Handover also records: the date Support starts, the support end date (contract), the length of hypercare, the Support hierarchy, the SLA plan, and the customer's sign-off (name, date and a note).</p>
+
+<h3>3c. The life of an issue: every path</h3>
+<figure><div class="figwrap"><svg id="d-issue" role="img" aria-label="Issue states from New through triage, analysis, dev, QA and customer UAT to resolved and closed, with branches for waiting on customer, solved by support, duplicate, enhancement, P1 hotfix, failures and reopening."></svg></div>
+<figcaption>The main line runs left to right: New, Triage, Analysis, Dev, QA, Customer UAT, Resolved, Closed. Every branch is drawn: waiting on the customer, solved by support, duplicate or not a bug, enhancement, a P1 hotfix, QA failure, customer rejection, auto-close and reopening.</figcaption></figure>
+
+<h3>3d. Who holds the issue, and which task that creates</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Issue state</th><th>Held by (holder type)</th><th>Task created automatically</th><th>That task is done when</th><th>SLA clock</th></tr></thead>
+<tbody>
+<tr><td>New</td><td>WFX user: support desk (L1)</td><td>“Triage TEG-SUP-00042”</td><td>The issue leaves Triage</td><td>Response clock runs</td></tr>
+<tr><td>Waiting on customer</td><td><span class="red">Customer</span> contact</td><td>“Send information”</td><td>The customer replies</td><td>Paused</td></tr>
+<tr><td>Analysis</td><td>WFX user: L2 / functional consultant</td><td>“Analyse”</td><td>The cause is classified</td><td>Resolution clock runs</td></tr>
+<tr><td>Solved by support</td><td>WFX user</td><td>“Apply fix / configure”</td><td>The fix is applied</td><td>Runs</td></tr>
+<tr><td>Dev fixing</td><td><strong>Dev</strong> (developer role)</td><td>“Fix”</td><td>The developer marks it fixed</td><td>Runs</td></tr>
+<tr><td>QA testing</td><td><strong>QA</strong> (qa role)</td><td>“Test fix”</td><td>Pass or fail is recorded</td><td>Runs</td></tr>
+<tr><td>Enhancement → Product</td><td><strong>Product</strong> (Product manager / owner)</td><td>“Decide: CR, backlog or reject”</td><td>The decision is recorded</td><td>Stops (it is not a fault)</td></tr>
+<tr><td>Customer UAT</td><td><span class="red">Customer</span> contact</td><td>“Confirm fix”</td><td>The customer confirms or rejects</td><td>Paused</td></tr>
+<tr><td>Resolved / Closed</td><td>Nobody</td><td>–</td><td>All of the issue's tasks are done</td><td>Stops</td></tr>
+</tbody></table></div>
+<h3>3e. Rules that tie tasks to issue IDs</h3>
+<ul>
+<li><strong>Unique ID:</strong> the customer code, then SUP, then a running number, for example <strong>TEG-SUP-00042</strong>. A number is never reused, even after deletion. A helpdesk or DEF number is kept as a reference field next to it.</li>
+<li><strong>Every support task carries one issue ID.</strong> You can add extra manual tasks to an issue, but a support task without an issue is refused.</li>
+<li><strong>The issue drives its tasks.</strong> Entering a state creates that state's task for the holder. Leaving the state marks the task done.</li>
+<li><strong>The issue cannot be Resolved while its tasks are open.</strong> Two options: block it, or close the remaining tasks with a note. Your choice.</li>
+<li><strong>Escalation is the same engine as today.</strong> A late support task, or an issue past its SLA, moves to the box above in the <em>Support</em> hierarchy. The L1, L2 and L3 hours that already exist become the SLA times per priority, P1 to P4.</li>
+<li><strong>Customers see only customer-held items:</strong> their issues, their tasks and the status. Internal dev and QA notes stay hidden.</li>
+</ul>
+</section>
+
+<section class="band" id="a1">
+<h2>A1. One project, phase switch</h2>
+<p>The same project record switches from Implementation to Support. It holds two trees, and the phase decides which tree drives escalation and access.</p>
+<figure><div class="figwrap"><svg id="d-a1" role="img" aria-label="One project with a phase field and two trees; escalation and access read the tree that matches the phase."></svg></div><figcaption>New parts: a phase field on the project, a second tree, issues, and escalation that reads the tree by phase.</figcaption></figure>
+<h3>Workflow</h3>
+<ol class="steps">
+<li><span class="who">PM</span><span class="what">Marks go-live done, and the phase becomes Hypercare. The implementation tree still escalates.</span></li>
+<li><span class="who">Admin</span><span class="what">Draws the Support tree as a second tree in the Hierarchy canvas.</span></li>
+<li><span class="who">PM</span><span class="what">Runs the handover checklist (3b) on every open item.</span></li>
+<li><span class="who cus">Customer</span><span class="what">Signs off the handover.</span></li>
+<li><span class="who sys">System</span><span class="what">Sets the phase to Support. Implementation tasks become read-only. Escalation, access and management now read the Support tree. The Issues tab appears.</span></li>
+<li><span class="who">Everyone</span><span class="what">Issues run through the life in 3c. Their tasks sit in the same plan under a “Support” milestone.</span></li>
+</ol>
+<h3>Every possibility</h3>
+<ul class="ifs">
+<li><strong>One product live, another not:</strong> the phase would have to be per product, which is complex. The alternative is to wait for the last go-live.</li>
+<li><strong>Go-live rolled back:</strong> the phase goes back to Implementation and the issues stay.</li>
+<li><strong>Someone is only in the implementation tree:</strong> choose between keeping read access and removing it at handover.</li>
+<li><strong>Dashboards:</strong> every report needs a phase filter, and the implementation delay KPIs are frozen at the handover date.</li>
+</ul>
+<div class="pc"><div class="box"><h4>Good</h4>One record and one link. All history in one place.</div><div class="box"><h4>Watch out</h4>The project tree, access, escalation, KPIs and every report all assume one tree per project. Each must learn about phases, which carries a high risk of side effects.</div><div class="box"><h4>Effort</h4>Medium to high. It touches the core of the app.</div></div>
+</section>
+
+<section class="band" id="a2">
+<h2>A2. Linked Support project <span class="tag rec">Recommended</span></h2>
+<p>Handover creates a new project of type “Support” for the same customer, linked to the implementation project. The implementation project is closed and kept read-only. The Support project reuses everything the app already does for projects.</p>
+<figure><div class="figwrap"><svg id="d-a2" role="img" aria-label="The implementation project is closed and linked to a new Support project, which has its own tree, issues and tasks; an enhancement creates a new implementation project."></svg></div><figcaption>New parts: a type on the project, a link between the two projects, the handover wizard, issues, and the issue ID on tasks. Trees, escalation, access, the plan grid, My Tasks, notifications and dashboards are all reused.</figcaption></figure>
+<h3>Workflow</h3>
+<ol class="steps">
+<li><span class="who">PM / Admin</span><span class="what">Opens “Hand over to Support” on the implementation project. The wizard starts.</span></li>
+<li><span class="who">PM / Admin</span><span class="what">Chooses <strong>create a new Support project</strong> or <strong>attach to an existing Support project</strong> for this customer and product. Use the second for phase 2, a second site, or a later rollout.</span></li>
+<li><span class="who">Admin</span><span class="what">Builds the Support tree in one of three ways: copy chosen people from the implementation tree, start from a master Support team, or start blank. The customer side can be copied over as it is.</span></li>
+<li><span class="who">PM</span><span class="what">Decides each open item with the checklist (3b). Converted items become issues and keep their origin number.</span></li>
+<li><span class="who">PM</span><span class="what">Sets the support start and end dates, the hypercare weeks and the SLA plan (P1 to P4 hours).</span></li>
+<li><span class="who cus">Customer</span><span class="what">Signs off (name, date and a note).</span></li>
+<li><span class="who sys">System</span><span class="what">Creates the Support project (for example TEG-01-SUP). It copies the customer, products, locations and calendar, applies a “Support” milestone template, and grants access from the Support tree. The implementation project is set to Closed and read-only, and each project links to the other.</span></li>
+<li><span class="who">Everyone</span><span class="what">Daily work: issues follow 3c. Tasks are ordinary plan tasks carrying the issue ID, so they appear in My Tasks, in mails and in escalation.</span></li>
+<li><span class="who">PM</span><span class="what">At the end of the contract the Support project is closed. A renewal extends the end date instead.</span></li>
+</ol>
+<h3>Every possibility</h3>
+<ul class="ifs">
+<li><strong>Who runs hypercare:</strong> either the implementation team inside the implementation project, with handover afterwards, or the first milestone of the Support project, with both teams in its tree.</li>
+<li><strong>An enhancement during Support:</strong> “Create change request” makes a new implementation project linked to the issue. When that project goes live, it attaches back to the same Support project.</li>
+<li><strong>Several implementations for one customer:</strong> they can all attach to one Support project, or each can have its own. You choose per customer.</li>
+<li><strong>A person who worked in Implementation and also works in Support:</strong> one box in each project's tree. There are no duplicates within a project.</li>
+<li><strong>Looking back:</strong> the Support project shows a “View implementation history” link, and the read-only implementation project keeps every date, defect and file.</li>
+<li><strong>Dashboards:</strong> filter on project type. Support projects show issue KPIs (open, SLA met, ageing) instead of go-live and delay KPIs.</li>
+</ul>
+<div class="pc"><div class="box"><h4>Good</h4>Reuses almost everything: the tree and canvas, escalation, access, customer side, the plan grid, My Tasks and mails. Implementation history stays untouched.</div><div class="box"><h4>Watch out</h4>Two records per customer journey. This needs “related projects” links and a filter by type in the dashboards.</div><div class="box"><h4>Effort</h4>Low to medium. The fastest safe route.</div></div>
+</section>
+
+<section class="band" id="a3">
+<h2>A3. Customer Support desk (a new module)</h2>
+<p>A new Support area holds one desk per customer, or per customer and product. Each desk has its own hierarchy, queues, SLA plan and customer portal. Implementation projects link to the desk.</p>
+<figure><div class="figwrap"><svg id="d-a3" role="img" aria-label="A customer has one support desk with its own tree, issues and queues, and a portal; several implementation projects link to the desk."></svg></div><figcaption>New parts: the desk, the desk tree, queues, the SLA plan, the customer portal and a sidebar item. A new sidebar item needs your approval under our earlier rule.</figcaption></figure>
+<h3>Workflow</h3>
+<ol class="steps">
+<li><span class="who">Admin</span><span class="what">Creates a desk for the customer: products, contract dates and SLA plan.</span></li>
+<li><span class="who">Admin</span><span class="what">Draws the desk tree: L1 desk, L2, Dev, QA, Product and the customer side.</span></li>
+<li><span class="who">PM</span><span class="what">At handover, links the implementation project to the desk. Open items become desk issues tagged with that project and product.</span></li>
+<li><span class="who cus">Customer</span><span class="what">Raises issues in the portal or by e-mail, or the support desk logs them. Each gets an ID such as TEG-00042.</span></li>
+<li><span class="who">L1 desk</span><span class="what">Triages from the desk queue. Dev and QA work from shared queues that span all desks.</span></li>
+<li><span class="who sys">System</span><span class="what">SLA timers per priority. A breach escalates up the desk tree.</span></li>
+</ol>
+<h3>Every possibility</h3>
+<ul class="ifs">
+<li>One desk for all of a customer's products, or one desk per product.</li>
+<li>An issue with no project, for example a general question.</li>
+<li>Billable work, or work under the AMC. An expired contract makes the desk read-only.</li>
+<li>Partner or third-party support teams in the desk tree.</li>
+</ul>
+<div class="pc"><div class="box"><h4>Good</h4>A real service desk: queues, SLAs, a portal, and one place for all of a customer's support.</div><div class="box"><h4>Watch out</h4>The biggest build. Desk access and escalation repeat what projects already do. It needs new screens, new reports and a new sidebar item.</div><div class="box"><h4>Effort</h4>High.</div></div>
+</section>
+
+<section class="band" id="a4">
+<h2>A4. Support tab inside the same project</h2>
+<p>The project stays Active and gains an Issues tab and a “Support” team chart. Team charts already exist. Support tasks sit under a “Support” milestone, and they escalate through the Support chart instead of the project tree.</p>
+<figure><div class="figwrap"><svg id="d-a4" role="img" aria-label="Same project; a Support team chart and Issues tab are added; support tasks under a Support milestone escalate through the chart."></svg></div><figcaption>New parts: the Issues tab (grown from UAT defects), escalation through the chart for support tasks, and the issue ID on tasks.</figcaption></figure>
+<h3>Workflow</h3>
+<ol class="steps">
+<li><span class="who">Admin</span><span class="what">Adds a team chart named “Support” in the project's Hierarchy, and adds a “Support” milestone to the plan.</span></li>
+<li><span class="who">PM</span><span class="what">Sets the stage to Support. Open UAT defects can move straight into Issues.</span></li>
+<li><span class="who">Everyone</span><span class="what">Issues follow 3c. Their tasks are created under the Support milestone.</span></li>
+<li><span class="who sys">System</span><span class="what">A late task under the Support milestone escalates through the Support chart. Other tasks still use the project tree.</span></li>
+</ol>
+<h3>Every possibility</h3>
+<ul class="ifs">
+<li>Support can start while a phase-2 implementation is still running in the same project. This is this approach's strength.</li>
+<li>Someone sits in both the project tree and the Support chart: their access comes from both.</li>
+<li>The go-live and delay KPIs keep counting support work unless the Support milestone is excluded.</li>
+</ul>
+<div class="pc"><div class="box"><h4>Good</h4>The quickest change. Nothing is copied, and defects become issues naturally.</div><div class="box"><h4>Watch out</h4>Implementation and support mix in the plan, dashboards and customer view. The project never finishes, so its history is not cleanly “stored”.</div><div class="box"><h4>Effort</h4>Low.</div></div>
+</section>
+
+<section class="band" id="a5">
+<h2>A5. Issues come from the helpdesk (sync)</h2>
+<p>The Delivered records already carry helpdesk numbers, so the business already has a helpdesk. In this approach, that helpdesk (or Jira or Freshdesk) stays the place where issue IDs are born. WFX Flow keeps a mirror of each issue, plus the hierarchy, the tasks and the escalation. It always runs <em>together with</em> A2 or A4, because the hierarchy still lives in WFX Flow.</p>
+<figure><div class="figwrap"><svg id="d-a5" role="img" aria-label="The customer logs a ticket in the helpdesk; WFX Flow pulls it into an issue mirror that creates tasks; finished tasks write a note back."></svg></div><figcaption>New parts: the sync, the issue mirror, and a mapping table from helpdesk statuses to issue states (like the existing Status values panel).</figcaption></figure>
+<h3>Workflow</h3>
+<ol class="steps">
+<li><span class="who cus">Customer</span><span class="what">Logs a ticket in the helpdesk and gets its ID, for example 389979.</span></li>
+<li><span class="who sys">System</span><span class="what">WFX Flow pulls the tickets: by Excel import today (Smart import already exists), and later by API every 15 minutes or by webhook.</span></li>
+<li><span class="who sys">System</span><span class="what">Matches each ticket to a Support project by customer code. A ticket with no match goes to an “Unmatched” list for the PM.</span></li>
+<li><span class="who sys">System</span><span class="what">Maps the helpdesk status to an issue state, then creates or closes the holder's task as in 3d.</span></li>
+<li><span class="who">Dev / QA / Product</span><span class="what">Work their tasks in WFX Flow. Optionally, finishing a task writes a note back to the ticket.</span></li>
+</ol>
+<h3>Every possibility</h3>
+<ul class="ifs">
+<li><strong>Who wins on a conflict:</strong> the helpdesk wins on status; WFX Flow wins on owners, tasks and dates.</li>
+<li><strong>A ticket merged or deleted in the helpdesk:</strong> the issue is closed with a note, and its tasks are closed.</li>
+<li><strong>No API access:</strong> a daily Excel import works the same way, only more slowly.</li>
+</ul>
+<div class="pc"><div class="box"><h4>Good</h4>Uses the IDs customers already know. No portal to build.</div><div class="box"><h4>Watch out</h4>It depends on the helpdesk's API. There are two places to look, and sync errors need watching.</div><div class="box"><h4>Effort</h4>Medium, on top of A2 or A4.</div></div>
+</section>
+
+<section class="band" id="compare">
+<h2>Comparison</h2>
+<div class="scroll"><table>
+<thead><tr><th>Need</th><th>A1 Phase</th><th>A2 Linked</th><th>A3 Desk</th><th>A4 Tab</th><th>A5 Sync</th></tr></thead>
+<tbody>
+<tr><td>Implementation stored untouched</td><td class="c">Partly</td><td class="c"><strong>Yes</strong></td><td class="c"><strong>Yes</strong></td><td class="c">No</td><td class="c">As A2 / A4</td></tr>
+<tr><td>Separate Support hierarchy</td><td class="c">Yes</td><td class="c"><strong>Yes</strong></td><td class="c"><strong>Yes</strong></td><td class="c">Yes (chart)</td><td class="c">As A2 / A4</td></tr>
+<tr><td>Unique issue ID drives tasks</td><td class="c">Yes</td><td class="c">Yes</td><td class="c">Yes</td><td class="c">Yes</td><td class="c">Yes (helpdesk ID)</td></tr>
+<tr><td>Assign to user, customer, Dev, QA, Product</td><td class="c">Yes</td><td class="c">Yes</td><td class="c">Yes</td><td class="c">Yes</td><td class="c">Yes</td></tr>
+<tr><td>Reuses today's code</td><td class="c">Some</td><td class="c"><strong>Most</strong></td><td class="c">Little</td><td class="c">Most</td><td class="c">Some</td></tr>
+<tr><td>Several projects per customer</td><td class="c">Weak</td><td class="c">Good</td><td class="c"><strong>Best</strong></td><td class="c">Weak</td><td class="c">Good</td></tr>
+<tr><td>Risk of breaking current work</td><td class="c">High</td><td class="c"><strong>Low</strong></td><td class="c">Low</td><td class="c">Medium</td><td class="c">Low</td></tr>
+<tr><td>Effort</td><td class="c">Med–High</td><td class="c"><strong>Low–Med</strong></td><td class="c">High</td><td class="c">Low</td><td class="c">Medium</td></tr>
+</tbody></table></div>
+<div class="verdict">
+<div class="box hot"><h4>Recommendation</h4>Build <strong>A2</strong> together with the issue engine from section 3. If issue numbers are born in your existing helpdesk, add <strong>A5</strong> on top. When a customer has several products, attach several implementations to one Support project. That gives most of A3 without building a new module.</div>
+<div class="box"><h4>Build order</h4>1. Project type, the link between projects, and the handover wizard.<br>2. Issues: IDs, states, holder types.<br>3. Issue → task automation.<br>4. SLA timers from the existing L1/L2/L3 hours.<br>5. A customer-safe view of support.<br>6. Helpdesk sync (optional).</div>
+</div>
+</section>
+
+<section class="band" id="decide">
+<h2>Decisions only you can make</h2>
+<ol class="steps">
+<li><span class="who">Issue ID</span><span class="what">Where are issue numbers born: in WFX Flow, or in your existing helpdesk? This decides whether A5 is needed.</span></li>
+<li><span class="who">Hypercare</span><span class="what">How long it lasts, and whether the implementation team or Support owns it.</span></li>
+<li><span class="who">SLA</span><span class="what">Response and resolution hours for P1 to P4, and whether waiting on the customer pauses the clock.</span></li>
+<li><span class="who">Customer</span><span class="what">Can customers raise issues themselves, and should they see internal dev and QA tasks?</span></li>
+<li><span class="who">Grouping</span><span class="what">One Support project per implementation, or one per customer and product?</span></li>
+<li><span class="who">Enhancements</span><span class="what">Does an enhancement always become a change request project, or can small ones be done inside Support?</span></li>
+</ol>
+</section>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+function dia(id,W,H,nodes,edges){
+  const s=document.getElementById(id);if(!s)return;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const N={};nodes.forEach(n=>{n.w=n.w||140;n.h=n.h||52;N[n.id]=n});
+  const port=(i,sd,o=0)=>{const n=N[i];return sd=='t'?[n.x+n.w/2+o,n.y]:sd=='b'?[n.x+n.w/2+o,n.y+n.h]:sd=='l'?[n.x,n.y+n.h/2+o]:[n.x+n.w,n.y+n.h/2+o]};
+  let out=`<defs><marker id="${id}-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>`;
+  s.style.color='var(--grey)';
+  let labels='';
+  for(const e of edges){
+    const p=e.p.map(q=>typeof q[0]=='string'?port(...q):q);
+    out+=`<polyline class="e" points="${p.map(q=>q.join(',')).join(' ')}" marker-end="url(#${id}-a)"${e.both?` marker-start="url(#${id}-a)"`:''}/>`;
+    if(e.t){
+      let at=e.at;
+      if(!at){let best=0;for(let i=1;i<p.length;i++){const l=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(l>best){best=l;at=[(p[i][0]+p[i-1][0])/2,(p[i][1]+p[i-1][1])/2]}}}
+      const w=e.t.length*6.3+12;
+      labels+=`<g class="lb"><rect x="${at[0]-w/2}" y="${at[1]-10}" width="${w}" height="19" rx="3"/><text x="${at[0]}" y="${at[1]+4}" text-anchor="middle">${e.t}</text></g>`;
+    }
+  }
+  for(const n of nodes){
+    const [a,b]=n.t.split('|');
+    out+=`<g class="n ${n.k||''}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="5"/>`+
+      `<text x="${n.x+n.w/2}" y="${n.y+n.h/2+(b?-4:5)}" text-anchor="middle" font-size="14" font-weight="700">${a}</text>`+
+      (b?`<text x="${n.x+n.w/2}" y="${n.y+n.h/2+14}" text-anchor="middle" font-size="12">${b}</text>`:'')+`</g>`;
+  }
+  s.innerHTML=out+labels;
+}
+
+dia('d-today',960,330,[
+ {id:'cu',x:20,y:139,w:120,t:'Customer|Tegra, Shahi …',k:'old'},
+ {id:'pr',x:190,y:130,w:170,h:70,t:'Project|status · stage · go-live'},
+ {id:'pl',x:430,y:20,w:200,t:'Plan|milestones → tasks'},
+ {id:'tr',x:430,y:100,w:200,t:'Project tree|one per project'},
+ {id:'ua',x:430,y:180,w:200,t:'UAT|scenarios · DEF-001'},
+ {id:'dl',x:430,y:260,w:200,t:'Delivered|tickets · helpdesk no.'},
+ {id:'es',x:720,y:20,w:220,t:'Escalation|18:00 daily, late tasks'},
+ {id:'ac',x:720,y:100,w:220,t:'Access & management|from the tree'},
+ {id:'da',x:720,y:220,w:220,t:'Dashboards & mails|delay · week · KPIs'}
+],[
+ {p:[['cu','r'],['pr','l']],t:'has'},
+ {p:[['pr','r'],[395,165],[395,46],['pl','l']]},
+ {p:[[395,126],['tr','l']]},
+ {p:[[395,165],[395,206],['ua','l']]},
+ {p:[[395,206],[395,286],['dl','l']]},
+ {p:[['pl','r'],['es','l']],t:'late tasks'},
+ {p:[['tr','r',-8],[670,118],[670,56],['es','l',10]],t:'box above',at:[670,86]},
+ {p:[['tr','r',6],['ac','l',6]],t:'people'},
+ {p:[['ua','r'],[675,206],[675,240],['da','l',-6]]},
+ {p:[['dl','r'],[675,286],[675,252],['da','l',6]],t:'counts',at:[675,270]}
+]);
+
+dia('d-life',960,215,[
+ {id:'im',x:20,y:40,w:150,t:'Implementation|plan · UAT · delivery'},
+ {id:'gl',x:205,y:40,w:120,t:'Go-live'},
+ {id:'hy',x:360,y:40,w:130,t:'Hypercare|2–6 weeks',k:'new'},
+ {id:'ho',x:525,y:40,w:130,t:'Handover|checklist + sign-off',k:'new'},
+ {id:'su',x:690,y:40,w:120,t:'Support|issues → tasks',k:'new'},
+ {id:'en',x:845,y:40,w:100,t:'Contract end|closed',k:'new'},
+ {id:'cr',x:525,y:140,w:130,t:'Change request|new feature',k:'new'}
+],[
+ {p:[['im','r'],['gl','l']]},{p:[['gl','r'],['hy','l']]},{p:[['hy','r'],['ho','l']]},{p:[['ho','r'],['su','l']]},{p:[['su','r'],['en','l']]},
+ {p:[['su','b'],[750,166],['cr','r']],t:'enhancement',at:[750,128]},
+ {p:[['cr','l'],[95,166],['im','b']],t:'becomes new implementation work',at:[300,166]},
+ {p:[['en','t'],[895,14],[750,14],['su','t']],t:'renewal'}
+]);
+
+dia('d-issue',1060,500,[
+ {id:'nw',x:30,y:100,t:'New|customer · desk · mail'},
+ {id:'tg',x:200,y:100,t:'Triage|priority P1–P4'},
+ {id:'an',x:370,y:100,t:'Analysis|find the cause'},
+ {id:'dv',x:540,y:100,t:'Dev fixing|developer'},
+ {id:'qa',x:710,y:100,t:'QA testing|qa'},
+ {id:'ua',x:880,y:100,t:'Customer UAT|customer confirms'},
+ {id:'wt',x:30,y:250,t:'Waiting on customer|SLA paused',k:'new'},
+ {id:'sv',x:200,y:250,t:'Solved by support|config · how-to · data',k:'new'},
+ {id:'du',x:370,y:250,t:'Duplicate|or not a bug',k:'new'},
+ {id:'eh',x:540,y:250,t:'Enhancement|Product reviews',k:'new'},
+ {id:'rs',x:880,y:250,t:'Resolved'},
+ {id:'pd',x:540,y:400,t:'Product decision|CR · backlog · reject',k:'new'},
+ {id:'cl',x:880,y:400,t:'Closed|all tasks done'}
+].map(n=>({k:'new',...n})),[
+ {p:[['nw','r'],['tg','l']]},
+ {p:[['tg','r'],['an','l']]},
+ {p:[['an','r'],['dv','l']]},
+ {p:[['dv','r'],['qa','l']]},
+ {p:[['qa','r'],['ua','l']]},
+ {p:[['qa','b',-40],[740,190],[650,190],['dv','b',40]],t:'failed'},
+ {p:[['tg','t',30],[300,60],[590,60],['dv','t',-20]],t:'P1 hotfix: straight to dev'},
+ {p:[['ua','t'],[950,30],[630,30],['dv','t',20]],t:'customer rejects'},
+ {p:[['tg','b',-40],[230,200],[100,200],['wt','t']],both:true,t:'asks info ⇄ replies',at:[150,200]},
+ {p:[['tg','b',30],['sv','t',30]],t:'config / how-to',at:[300,226]},
+ {p:[['tg','b',50],[320,180],[440,180],['du','t']],t:'duplicate / not a bug',at:[385,180]},
+ {p:[['an','b',40],[480,215],[590,215],['eh','t',-20]],t:'new feature',at:[535,215]},
+ {p:[['eh','b'],['pd','t']],t:'Product decides',at:[610,326]},
+ {p:[['ua','b'],['rs','t']],t:'customer confirms'},
+ {p:[['sv','b'],[270,350],[900,350],['rs','b',-50]],t:'customer confirms fix',at:[420,350]},
+ {p:[['du','b'],[440,380],[910,380],['cl','t',-40]],t:'closed with a reason',at:[760,380]},
+ {p:[['rs','b',20],['cl','t',20]],t:'after N days'},
+ {p:[['wt','b'],[100,480],[950,480],['cl','b']],t:'no reply in N days: auto-close with notice',at:[525,480]},
+ {p:[['cl','r'],[1042,426],[1042,12],[250,12],['tg','t',-20]],t:'reopened within N days',at:[645,12]}
+]);
+
+dia('d-a1',820,250,[
+ {id:'pr',x:20,y:90,w:200,h:70,t:'One project|phase: Impl → Support',k:'new'},
+ {id:'it',x:300,y:20,w:190,t:'Implementation tree|before handover'},
+ {id:'st',x:300,y:100,w:190,t:'Support tree|after handover',k:'new'},
+ {id:'pl',x:300,y:180,w:190,t:'Plan|impl tasks frozen'},
+ {id:'es',x:600,y:20,w:200,t:'Escalation & access|tree chosen by phase',k:'new'},
+ {id:'is',x:600,y:100,w:200,t:'Issues|TEG-SUP-00042',k:'new'},
+ {id:'tk',x:600,y:180,w:200,t:'Support tasks|carry the issue ID',k:'new'}
+],[
+ {p:[['pr','r'],[260,125],[260,46],['it','l']]},{p:[[260,125],['st','l',-1]]},{p:[[260,125],[260,206],['pl','l']]},
+ {p:[['it','r'],['es','l',-6]],t:'before'},
+ {p:[['st','r',-10],[545,116],[545,52],['es','l',6]],t:'after',at:[545,84]},
+ {p:[['st','r',10],['is','l',10]],t:'holders'},
+ {p:[['is','b'],['tk','t']],t:'creates'}
+]);
+
+dia('d-a2',940,250,[
+ {id:'im',x:20,y:30,w:210,t:'Implementation project|CLOSED · read-only'},
+ {id:'sp',x:340,y:30,w:210,t:'Support project|type: Support',k:'new'},
+ {id:'st',x:690,y:10,w:230,t:'Support tree|its own hierarchy'},
+ {id:'is',x:690,y:90,w:230,t:'Issues|TEG-SUP-00042',k:'new'},
+ {id:'tk',x:690,y:170,w:230,t:'Plan tasks|each carries an issue ID'},
+ {id:'cr',x:340,y:170,w:210,t:'New implementation|change request',k:'new'}
+],[
+ {p:[['im','r'],['sp','l']],t:'handover'},
+ {p:[['sp','r'],[620,56],[620,36],['st','l']]},
+ {p:[[620,56],[620,116],['is','l']],t:'has',at:[620,90]},
+ {p:[['is','b'],['tk','t']],t:'creates & closes'},
+ {p:[['sp','b'],['cr','t']],t:'enhancement → CR'},
+ {p:[['cr','l'],[125,196],['im','b']],t:'goes live → attaches back',at:[230,196]}
+]);
+
+dia('d-a3',1000,260,[
+ {id:'cu',x:20,y:99,w:150,t:'Customer'},
+ {id:'p1',x:260,y:10,w:210,t:'Impl project A|closed'},
+ {id:'dk',x:260,y:90,w:210,h:70,t:'Support desk|contract · SLA plan',k:'new'},
+ {id:'p2',x:260,y:198,w:210,t:'Impl project B|closed'},
+ {id:'dt',x:580,y:10,w:220,t:'Desk tree|L1 · L2 · Dev · QA · Product',k:'new'},
+ {id:'iq',x:580,y:99,w:220,t:'Issues & queues|TEG-00042',k:'new'},
+ {id:'po',x:580,y:198,w:220,t:'Customer portal|raise · track · confirm',k:'new'},
+ {id:'tk',x:850,y:99,w:130,t:'Tasks|per issue',k:'new'}
+],[
+ {p:[['cu','r'],['dk','l']],t:'one desk'},
+ {p:[['p1','b'],['dk','t']],t:'linked'},
+ {p:[['p2','t'],['dk','b']],t:'linked'},
+ {p:[['dk','r',-10],[525,115],[525,36],['dt','l']]},
+ {p:[['dk','r',0],['iq','l']]},
+ {p:[['po','t'],['iq','b']],t:'raises'},
+ {p:[['iq','r'],['tk','l']],t:'creates'}
+]);
+
+dia('d-a4',820,250,[
+ {id:'pr',x:20,y:90,w:200,h:70,t:'Same project|stays Active'},
+ {id:'tr',x:300,y:10,w:200,t:'Project tree|implementation'},
+ {id:'ch',x:300,y:90,w:200,t:'Support team chart|charts exist today'},
+ {id:'pl',x:300,y:170,w:200,t:'Plan|+ Support milestone'},
+ {id:'es',x:600,y:10,w:200,t:'Escalation|by milestone',k:'new'},
+ {id:'is',x:600,y:90,w:200,t:'Issues tab|grown from UAT defects',k:'new'},
+ {id:'tk',x:600,y:170,w:200,t:'Support tasks|carry the issue ID',k:'new'}
+],[
+ {p:[['pr','r'],[260,125],[260,36],['tr','l']]},{p:[[260,125],['ch','l',9]]},{p:[[260,125],[260,196],['pl','l']]},
+ {p:[['tr','r',-6],['es','l',-6]],t:'impl tasks'},
+ {p:[['ch','r',-12],[550,104],[550,46],['es','l',10]],t:'support tasks',at:[550,76]},
+ {p:[['ch','r',12],['is','l',12]],t:'holders'},
+ {p:[['is','b'],['tk','t']],t:'creates'}
+]);
+
+dia('d-a5',960,230,[
+ {id:'hd',x:20,y:80,w:190,h:60,t:'Helpdesk system|ID 389979 · status',k:'ext'},
+ {id:'cu',x:20,y:170,w:190,h:44,t:'Customer|logs a ticket'},
+ {id:'sy',x:290,y:80,w:170,h:60,t:'Sync|Excel today · API later',k:'new'},
+ {id:'mi',x:540,y:80,w:180,h:60,t:'Issue mirror|in WFX Flow',k:'new'},
+ {id:'tr',x:790,y:20,w:150,t:'Support tree|from A2 or A4'},
+ {id:'tk',x:790,y:150,w:150,t:'Tasks|dev · QA · product',k:'new'}
+],[
+ {p:[['cu','t'],['hd','b']]},
+ {p:[['hd','r',-10],['sy','l',-10]],t:'pull'},
+ {p:[['sy','r'],['mi','l']],t:'match'},
+ {p:[['mi','r'],[755,110],[755,176],['tk','l']],t:'creates',at:[755,143]},
+ {p:[['tr','l'],[630,46],['mi','t']],t:'assigns'},
+ {p:[['mi','b'],[630,205],[245,205],[245,125],['hd','r',15]],t:'task done → note back',at:[435,205]}
+]);
+}
+</script>
+</body>
+</html>

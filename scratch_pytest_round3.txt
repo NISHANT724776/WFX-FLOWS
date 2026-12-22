@@ -1,0 +1,220 @@
+........................................................................ [ 18%]
+........................................................................ [ 37%]
+..................................................................F
+================================== FAILURES ===================================
+____________ test_work_item_lifecycle_and_baseline_is_not_editable ____________
+
+client = <starlette.testclient.TestClient object at 0x0000021D40026030>
+admin = {'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJmZGQ2ZTIwMi00YTlkLTRjZWMtOTAwNS1jNTE4NTg0N2Y...c5NjAyMjQyNiwic2lkIjoiN2U1YzhkODctZDZjNC00N2ViLWEyOTMtZjQzZGRlYTllOGMzIn0.I_bG_5GFAYY4bOqa3qOKSYrkmSbJEIhv9sgzmrzUHQ4'}
+
+    def test_work_item_lifecycle_and_baseline_is_not_editable(client, admin):
+        pid, prods = setup_project(client, admin)
+        w = new_item(client, admin, pid, title="Prepare cut-over plan", delivery_mode="onsite", responsible_party="WFX", status="not_started")
+        wid = w["id"]
+        assert w["status_category"] == "not_started" and w["planned_finish"] == "2026-11-10" and w["revised_finish"] is None
+        r = client.patch(f"{API}/projects/{pid}/work-items/{wid}", json={"status": "in_progress", "actual_start": "2026-11-02", "owner_name": "Mayank"}, headers=admin)
+        assert r.status_code == 200 and r.json()["status_category"] == "in_progress" and r.json()["owner_name"] == "Mayank"
+        # the baseline cannot be overwritten, only revised
+        r = client.patch(f"{API}/projects/{pid}/work-items/{wid}", json={"planned_finish": "2026-12-31"}, headers=admin)
+        assert r.status_code == 422
+        assert get(client, admin, f"/projects/{pid}/work-items/{wid}")["planned_finish"] == "2026-11-10"
+        # validation
+        assert client.patch(f"{API}/projects/{pid}/work-items/{wid}", json={"status": "nonsense"}, headers=admin).status_code == 422
+        assert client.patch(f"{API}/projects/{pid}/work-items/{wid}", json={"actual_finish": "2026-10-01"}, headers=admin).status_code == 422
+        assert client.patch(f"{API}/projects/{pid}/work-items/{wid}", json={"parent_id": wid}, headers=admin).status_code == 422
+        bad = client.post(f"{API}/projects/{pid}/work-items", json={"title": "x", "planned_start": "2026-11-10", "planned_finish": "2026-11-01"}, headers=admin)
+        assert bad.status_code == 422
+        # done is a status; the actual finish is a separate fact and is NOT invented
+        done = client.patch(f"{API}/projects/{pid}/work-items/{wid}", json={"status": "done"}, headers=admin).json()
+>       assert done["status_category"] == "done" and done["actual_finish"] is None and not done["is_overdue"]
+E       AssertionError: assert ('done' == 'done'
+E         
+E           done and '2026-11-30' is None)
+
+tests\test_phase3.py:86: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_access.py: 2 warnings
+tests/test_access_ui.py: 1 warning
+tests/test_approvals.py: 1 warning
+tests/test_governance.py: 4 warnings
+tests/test_hierarchy.py: 1 warning
+tests/test_my_tasks.py: 1 warning
+tests/test_phase1.py: 1 warning
+tests/test_phase2.py: 1 warning
+tests/test_phase3.py: 1 warning
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py:244: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return function(**arguments)
+
+tests/test_access.py::test_set_management_rules
+  D:\Project Management Tool\backend\app\api\access.py:137: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _apply(db, role, _check_cells(body.cells, actor))
+
+tests/test_access_ui.py: 17 warnings
+tests/test_masters.py: 1 warning
+  D:\Project Management Tool\backend\app\api\access_users.py:316: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    r = _validate(db, u, op.rule.model_copy())
+
+tests/test_access_ui.py: 14 warnings
+tests/test_masters.py: 1 warning
+  D:\Project Management Tool\backend\app\api\access_users.py:256: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    r = _validate(db, u, op.rule)
+
+tests/test_access_ui.py::test_dangerous_changes_need_confirmation
+  D:\Project Management Tool\backend\app\api\access_users.py:392: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _enforce_warnings(w, body.confirm_dangerous)
+
+tests/test_access_ui.py::test_promoting_to_a_global_template_warns_and_a_template_can_be_previewed_first
+  D:\Project Management Tool\backend\app\api\access_users.py:423: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _enforce_warnings(w, body.confirm_dangerous)
+
+tests/test_accounts.py::test_an_older_customer_without_email_is_blocked_until_filled
+  D:\Project Management Tool\backend\app\api\masters.py:279: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable("This customer has no contact e-mail yet. Enter it to save any change.")
+
+tests/test_accounts.py::test_customer_users_are_linked_and_only_see_their_customer
+  D:\Project Management Tool\backend\app\api\users.py:173: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _check_account(db, user)
+
+tests/test_auth.py::test_forced_change_on_first_login_for_admin_created_accounts
+  D:\Project Management Tool\backend\app\api\auth.py:303: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _check_new_password(db, user, body.new_password, body.current_password)
+
+tests/test_auth.py::test_password_rules_apply_when_an_admin_creates_a_user
+  D:\Project Management Tool\backend\app\api\users.py:165: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _password_ok(body.password, body.email, body.full_name)
+
+tests/test_auth.py::test_reset_link_is_single_use_and_expires
+  D:\Project Management Tool\backend\app\api\auth.py:351: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _check_new_password(db, user, body.new_password)
+
+tests/test_automation.py::test_rules_fire_on_status_and_date_changes_and_never_break_the_edit
+  D:\Project Management Tool\backend\app\api\automation.py:96: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("Unknown trigger or action")
+
+tests/test_automation.py::test_rules_fire_on_status_and_date_changes_and_never_break_the_edit
+  D:\Project Management Tool\backend\app\api\automation.py:61: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("Choose who to tell (1 to 30 people)")
+
+tests/test_automation.py::test_rules_fire_on_status_and_date_changes_and_never_break_the_edit
+  D:\Project Management Tool\backend\app\api\automation.py:71: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("Only active people who can open this project can be told")
+
+tests/test_automation.py::test_rules_fire_on_status_and_date_changes_and_never_break_the_edit
+  D:\Project Management Tool\backend\app\api\automation.py:49: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("min_days must be a whole number from 1 to 365")
+
+tests/test_governance.py::test_customer_products_and_warning
+  D:\Project Management Tool\backend\app\api\masters.py:317: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable(f"Unknown {kind} in the list")
+
+tests/test_governance.py::test_customer_products_and_warning
+  D:\Project Management Tool\backend\app\api\projects.py:455: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _invalid({f"{kind}_id": f"This {kind} is not mapped to the project's customer. Map it in Master management first."})
+
+tests/test_governance.py::test_teggra_template_v1_strict_check
+tests/test_master_import.py::test_requires_master_write_permission
+tests/test_phase2.py::test_unsafe_uploads_rejected
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\routing.py:381: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+tests/test_hierarchy.py::test_matrix_rejects_unknown_levels_inactive_users_and_other_customers_people
+  D:\Project Management Tool\backend\app\api\hierarchy.py:521: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    granted = write_matrix(db, project, body.steps)
+
+tests/test_hierarchy.py::test_task_owner_and_helpers_from_the_team
+  D:\Project Management Tool\backend\app\api\hierarchy.py:638: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    check_on_team(db, project, wanted)
+
+tests/test_hierarchy_teams.py::test_team_rules
+  D:\Project Management Tool\backend\app\api\hierarchy.py:443: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _write_team(db, t, body, actor)
+
+tests/test_hierarchy_teams.py::test_work_is_handed_down_the_teams_levels
+tests/test_milestone_templates.py::test_work_is_assigned_down_the_hierarchy_only
+  D:\Project Management Tool\backend\app\api\hierarchy.py:640: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    check_assignable(db, project, actor, [u for u in wanted if str(u) not in current])  # people already on the task may stay; new ones must be below the assigner
+
+tests/test_hierarchy_teams.py::test_work_is_handed_down_the_teams_levels
+  D:\Project Management Tool\backend\app\api\plan.py:197: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    check_assignable(db, project, actor, new)
+
+tests/test_hierarchy_teams.py::test_link_a_team_to_an_existing_project
+  D:\Project Management Tool\backend\app\api\hierarchy.py:336: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    granted = link_team(db, project, body.team_id)
+
+tests/test_location_calendar.py::test_a_location_has_a_holiday_calendar
+  D:\Project Management Tool\backend\app\api\masters.py:725: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable("Choose an active holiday calendar")
+
+tests/test_masters.py::test_customer_needs_a_valid_unique_contact_email
+tests/test_phase1.py::test_customer_crud_search_pagination_and_duplicate
+  D:\Project Management Tool\backend\app\api\masters.py:249: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable("Another customer already uses this contact e-mail")
+
+tests/test_masters.py::test_countries_are_seeded_and_linked
+  D:\Project Management Tool\backend\app\api\masters.py:53: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable("Unknown country")
+
+tests/test_masters.py::test_inactive_things_cannot_be_mapped
+  D:\Project Management Tool\backend\app\api\masters.py:320: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable(f"{inactive[0]} is inactive and cannot be mapped")
+
+tests/test_masters.py::test_color_and_size_limits_and_uniqueness
+  D:\Project Management Tool\backend\app\api\masters.py:549: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable(f"A product can have at most {limit} colors")
+
+tests/test_masters.py::test_color_and_size_limits_and_uniqueness
+  D:\Project Management Tool\backend\app\api\masters.py:575: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable(f"A product can have at most {limit} sizes")
+
+tests/test_masters.py::test_color_and_size_limits_and_uniqueness
+  D:\Project Management Tool\backend\app\api\masters.py:539: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _unprocessable(f"Duplicate {what} code: {c}")
+
+tests/test_masters_mapping.py::test_customer_types_are_a_fixed_list_and_one_is_chosen
+  D:\Project Management Tool\backend\app\api\masters.py:254: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    customer_type=_clean_type(body.customer_type), notification_emails=_clean_emails(body.notification_emails, email))
+
+tests/test_masters_mapping.py::test_customer_can_have_several_notification_emails
+  D:\Project Management Tool\backend\app\api\masters.py:283: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    c.notification_emails = _clean_emails(data["notification_emails"] if "notification_emails" in data else c.notification_emails, c.contact_email)
+
+tests/test_masters_mapping.py::test_project_departments_are_mapped_and_validated
+tests/test_phase1.py::test_project_date_order_validated
+tests/test_phase1.py::test_unknown_customer_rejected
+  D:\Project Management Tool\backend\app\api\projects.py:239: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _invalid(err)
+
+tests/test_milestone_templates.py::test_master_builds_edits_clones_and_deletes_templates
+  D:\Project Management Tool\backend\app\api\milestone_templates.py:124: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _write_items(db, t, _clean(db, body))
+
+tests/test_milestone_templates.py::test_a_task_can_only_use_a_product_of_its_project
+  D:\Project Management Tool\backend\app\api\plan.py:414: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _check_refs(db, project, data)
+
+tests/test_milestone_templates.py::test_plan_columns_owner_party_responsible_and_notification_user
+  D:\Project Management Tool\backend\app\api\plan.py:199: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    check_on_team(db, project, data["notification_user_ids"])
+
+tests/test_my_tasks.py::test_progress_flows_up_and_a_task_waits_for_what_it_depends_on
+  D:\Project Management Tool\backend\app\api\plan.py:477: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    check_predecessors(db, w)  # refused (and nothing saved) while something it waits for is still open
+
+tests/test_phase2.py::test_tracker_v1_uses_different_columns_and_is_detected
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\openpyxl\worksheet\_reader.py:329: UserWarning: Data Validation extension is not supported and will be removed
+    warn(msg)
+
+tests/test_phase3.py::test_work_item_lifecycle_and_baseline_is_not_editable
+  D:\Project Management Tool\backend\app\api\plan.py:373: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    sc = _status(db, entity, code)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_phase3.py::test_work_item_lifecycle_and_baseline_is_not_editable
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 210 passed, 90 warnings in 1154.84s (0:19:14)

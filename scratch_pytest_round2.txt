@@ -1,0 +1,177 @@
+........................................................................ [ 44%]
+........................................................................ [ 89%]
+.................                                                        [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_governance.py: 5 warnings
+tests/test_phase1.py: 3 warnings
+tests/test_phase2.py: 1 warning
+tests/test_phase3.py: 3 warnings
+tests/test_phase5.py: 3 warnings
+tests/test_stage1.py: 4 warnings
+tests/test_stage3.py: 2 warnings
+tests/test_stage4.py: 3 warnings
+tests/test_stage6.py: 2 warnings
+tests/test_trackers.py: 1 warning
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\telemetry\_api.py:244: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return function(**arguments)
+
+tests/test_master_import.py::test_requires_master_write_permission
+tests/test_phase2.py::test_unsafe_uploads_rejected
+tests/test_stage1.py::test_attachments_rules
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\routing.py:381: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+tests/test_phase2.py::test_tracker_v1_uses_different_columns_and_is_detected
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\openpyxl\worksheet\_reader.py:329: UserWarning: Data Validation extension is not supported and will be removed
+    warn(msg)
+
+tests/test_phase3.py::test_work_item_lifecycle_and_baseline_is_not_editable
+tests/test_phase5.py::test_delivery_item_lifecycle_and_revision_history
+tests/test_stage1.py::test_bulk_update_is_all_or_nothing_and_delete_needs_confirm
+tests/test_stage6.py::test_inline_edits_send_small_patches_that_the_server_validates
+tests/test_trackers.py::test_integrations_and_reports_trackers
+  D:\Project Management Tool\backend\app\api\plan.py:192: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    sc = _status(db, entity, code)
+
+tests/test_phase3.py::test_revision_history_proposed_approved_and_baseline_kept
+  D:\Project Management Tool\backend\app\api\plan.py:308: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    create_revision(db, user, project, "work_item", w, body)
+
+tests/test_phase3.py::test_revision_history_proposed_approved_and_baseline_kept
+  D:\Project Management Tool\backend\app\api\plan.py:284: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    decide(db, user, entity, obj, rev, True)
+
+tests/test_phase3.py::test_dependency_rules
+tests/test_stage3.py::test_dependency_rules_while_scheduling
+tests/test_stage6.py::test_quick_add_creates_every_kind_with_the_project_and_product_context
+  D:\Project Management Tool\backend\app\api\plan.py:380: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    add_dep(db, user, project_id, body.predecessor_id, wid, body.lag_days)
+
+tests/test_phase3.py: 1 warning
+tests/test_phase5.py: 9 warnings
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\openpyxl\worksheet\_reader.py:329: UserWarning: Unknown extension is not supported and will be removed
+    warn(msg)
+
+tests/test_phase3.py: 1 warning
+tests/test_phase5.py: 9 warnings
+  D:\Project Management Tool\backend\.venv\Lib\site-packages\openpyxl\worksheet\_reader.py:329: UserWarning: Conditional Formatting extension is not supported and will be removed
+    warn(msg)
+
+tests/test_phase5.py::test_manual_links_and_their_rules
+  D:\Project Management Tool\backend\app\api\records.py:564: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    l = _make_link(db, user, project_id, body)
+
+tests/test_phase5.py::test_delivery_item_lifecycle_and_revision_history
+tests/test_phase5.py::test_gap_and_requirement_target_dates_use_revisions
+tests/test_phase5.py::test_scope_decisions_need_an_approver_an_owner_and_a_date
+tests/test_stage1.py::test_action_item_workflow
+tests/test_stage4.py::test_coverage_is_calculated_never_typed
+tests/test_stage6.py::test_inline_edits_send_small_patches_that_the_server_validates
+tests/test_trackers.py::test_uat_scenario_rules
+tests/test_trackers.py::test_integrations_and_reports_trackers
+  D:\Project Management Tool\backend\app\api\records.py:495: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _apply(db, spec, o, body, user)
+
+tests/test_phase5.py::test_delivery_item_lifecycle_and_revision_history
+tests/test_stage1.py::test_action_item_workflow
+tests/test_stage4.py::test_coverage_is_calculated_never_typed
+tests/test_stage4.py::test_week_plan_activities_end_to_end
+tests/test_stage6.py::test_quick_add_required_fields_and_permissions
+tests/test_stage6.py::test_inline_edits_send_small_patches_that_the_server_validates
+tests/test_trackers.py::test_uat_scenario_rules
+tests/test_trackers.py::test_integrations_and_reports_trackers
+  D:\Project Management Tool\backend\app\api\records.py:324: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    new = _coerce(db, spec, k, spec.fields[k], v)
+
+tests/test_stage1.py::test_bulk_update_is_all_or_nothing_and_delete_needs_confirm
+  D:\Project Management Tool\backend\app\api\lifecycle.py:201: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _apply(db, spec, o, dict(body.fields), user)
+
+tests/test_stage4.py::test_gate_lifecycle_rules
+  D:\Project Management Tool\backend\app\api\records.py:331: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _gate_rules(db, o, gate_status, was_closed, old_signoff, user)
+
+tests/test_stage4.py::test_week_plan_activities_end_to_end
+tests/test_stage6.py::test_quick_add_required_fields_and_permissions
+tests/test_trackers.py::test_uat_scenario_rules
+  D:\Project Management Tool\backend\app\api\records.py:476: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    _apply(db, spec, o, {k: v for k, v in body.items()}, user)
+
+tests/test_stage5.py::test_widget_settings_are_validated
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:392: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: '{s.label}' must be one of {', '.join(o or '(any)' for o, _ in s.options)}")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:387: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: unknown setting '{k}'")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:399: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: '{s.label}' must be a whole number between {s.minimum} and {s.maximum}")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:396: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: '{s.label}' must be a list of distinct values from {', '.join(sorted(allowed))}")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:410: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: unknown {s.kind}")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:435: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"Unknown {k.replace('_id', '')} in the dashboard filter")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:426: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("Filters may only contain product_id and location_id")
+
+tests/test_stage5.py::test_widget_settings_are_validated
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:402: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: '{s.label}' is too long")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:443: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"Unknown widget type '{w.get('type')}'")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:452: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: outside the grid (12 columns, at least {wt.min_size[0]} × {wt.min_size[1]})")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:450: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title}: position and size must be whole numbers")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:455: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"{wt.title} overlaps {other}")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:446: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("Widget ids must be unique and 1-40 letters, digits, - or _")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:418: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad("A layout needs a list of widgets")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:423: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"Unknown layout keys: {', '.join(sorted(extra))}")
+
+tests/test_stage5.py::test_layout_validation
+  D:\Project Management Tool\backend\app\modules\dashboards\widgets.py:420: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    raise _bad(f"A dashboard can hold at most {MAX_WIDGETS} widgets")
+
+tests/test_stage7.py::test_every_report_in_every_format_on_real_tegra_data
+  D:\Project Management Tool\backend\app\modules\dashboards\reports.py:275: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    r = entry["fn"](db, project, snap, product_id=product_id, period=period)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+161 passed, 105 warnings in 1479.74s (0:24:39)

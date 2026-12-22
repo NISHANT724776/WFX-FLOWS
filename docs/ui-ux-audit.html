@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFX Flow (WFX-PMO) — UI/UX Audit</title>
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --brand:#0e7490; --p0:#b91c1c; --p1:#c2410c; --p2:#a16207; --p3:#475569; }
+  * { box-sizing: border-box; }
+  body { margin:0; font: 15px/1.6 Inter, "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 28px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing:-.01em; }
+  h2 { font-size: 22px; margin: 44px 0 10px; padding-top: 14px; border-top: 2px solid var(--line); }
+  h3 { font-size: 17px; margin: 26px 0 8px; }
+  h4 { font-size: 15px; margin: 18px 0 6px; }
+  p, li { color: #1e293b; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .note { background:#ecfeff; border:1px solid #a5f3fc; border-radius:10px; padding:12px 14px; font-size:14px; }
+  .warn { background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:12px 14px; font-size:14px; }
+  nav.toc { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 20px; columns: 2; font-size: 14px; }
+  nav.toc a { color: var(--brand); text-decoration: none; display:block; padding: 2px 0; }
+  table { width:100%; border-collapse: collapse; background: var(--card); font-size: 13.5px; margin: 10px 0 18px; }
+  th, td { border: 1px solid var(--line); padding: 7px 9px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 600; position: sticky; top: 0; }
+  .scores td:nth-child(2) { font-weight: 700; text-align: center; width: 70px; }
+  .pill { display:inline-block; font-weight:700; font-size:12px; padding:1px 8px; border-radius:999px; color:#fff; }
+  .P0 { background: var(--p0); } .P1 { background: var(--p1); } .P2 { background: var(--p2); } .P3 { background: var(--p3); }
+  .obs { color:#166534; font-weight:600; font-size: 12px; } .assume { color:#9a3412; font-weight:600; font-size: 12px; }
+  pre.wf { background:#0b1220; color:#cbd5e1; border-radius:10px; padding:14px 16px; font: 12.5px/1.45 "Cascadia Mono", Consolas, monospace; overflow-x:auto; }
+  .grid3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { background: var(--card); border:1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h4 { margin-top: 0; }
+  .swatch { display:inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; border: 1px solid rgba(0,0,0,.1); }
+  .verdict { font-size: 16px; background: var(--card); border-left: 4px solid var(--brand); padding: 14px 18px; border-radius: 0 10px 10px 0; }
+  @media (max-width: 800px) { .grid3 { grid-template-columns: 1fr; } nav.toc { columns: 1; } }
+  @media print { body { background:#fff; } h2 { break-before: page; } table, pre { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>WFX Flow (WFX-PMO) — UI/UX audit</h1>
+<p class="sub">Audited 10 December 2026 on the local build (<code>localhost:3000</code>, signed in as Super Admin, dark theme) at 1440×900, 800 px and 375×812. The live site <code>wfx-pmo.vercel.app</code> was checked only up to its sign-in page (no account access). Read-only: no data was changed during the audit.</p>
+
+<div class="note"><b>Scope and honesty notes.</b> <span class="obs">OBSERVED</span> marks something I saw on screen. <span class="assume">NOT TESTED</span> marks an area I could not exercise (live site past sign-in, real e-mail sending, very large data sets, screen readers). The local build contains work not yet deployed (new status report, Customer Hub pop-ups, motion effects), so the live site will differ in places.</div>
+
+<nav class="toc">
+<a href="#s1">1. Executive summary</a><a href="#s2">2. First impression</a><a href="#s3">3. Scores</a><a href="#s4">4. Strengths to keep</a><a href="#s5">5. Critical weaknesses</a><a href="#s6">6. Deep audit (A–G)</a><a href="#s7">7. Issue register</a><a href="#s8">8. Navigation &amp; IA proposal</a><a href="#s9">9. Three redesign directions</a><a href="#s10">10. Recommended direction</a><a href="#s11">11. Screen-by-screen strategy &amp; wireframes</a><a href="#s12">12. Design system</a><a href="#s13">13. Functionality protection</a><a href="#s14">14. Roadmap &amp; complexity</a><a href="#s15">15. Final answer</a>
+</nav>
+
+<h2 id="s1">1. Executive summary</h2>
+<p>WFX Flow is a <b>functionally deep product wearing an inconsistent interface</b>. The backend logic (plans, trackers, gates, delays, escalations, permissions, hierarchies, exports) is far richer than most internal PMO tools. The UI, however, exposes that richness by stacking it: more tabs, more tiles, more buttons, more explanatory sentences. The result is a product that is <b>powerful but tiring</b>, and — most damaging — one that <b>contradicts itself on its most important number</b>.</p>
+<p>The single most serious problem is not visual. On the same morning, the app told me the WFX ERP project had <b>227 late items</b> (project Summary), <b>2 overdue</b> (Summary tile on the same page), <b>0 overdue of 22 open tasks</b> (project Dashboard), <b>2 late tasks</b> (Reports), and the portfolio had <b>449 late</b> (home, Projects tab) versus <b>0 overdue of 70 open tasks</b> (home, KPIs tab). Each figure is probably correct for its own definition, but nothing on screen says which definition is used. A manager who sees two answers trusts neither. Fixing this is cheap in code and decisive for credibility.</p>
+<p>Visually the app is coherent in colour (a disciplined dark theme with tokens) but weak in hierarchy: almost everything is a rounded bordered card inside another rounded bordered card, every action is an outlined pill of equal weight, and the typeface (Poppins) is wide and decorative — wrong for dense operational tables. Navigation has three levels inside a project (10 tabs → sub-tabs → view selector) and three different features called "Hierarchy".</p>
+<p><b>Recommendation:</b> a hybrid of <i>Premium Enterprise SaaS</i> (shell, typography, restraint) and <i>Data-Driven Operational Platform</i> (tables, dashboards, density), with the interactive canvas style kept only where it earns its place (hierarchy, Gantt). First fix the metric definitions and the project workspace; leave the backend, permissions, deep links and the hierarchy canvas engine alone.</p>
+
+<h2 id="s2">2. Honest first impression</h2>
+<ol>
+<li><b>First impression:</b> "Someone built a lot here." Dark, polished-looking shell; then within ten seconds, a wall of tiles, tabs and small grey sentences explaining how to read them. It reads as capable but not calm.</li>
+<li><b>Enterprise SaaS or internal tool?</b> Between the two. The shell, command palette, breadcrumbs and skeleton loaders are SaaS-grade. The project header (seven equal buttons), native dropdowns with 99 entries, mixed date formats, unbranded 404 and explanatory paragraphs on every panel give away an internally grown tool.</li>
+<li><b>Premium / outdated / cluttered / generic / unfinished?</b> Cluttered first, then slightly unfinished. Not outdated — the colours and rounding are current. Not generic — it has character. But it is visibly assembled feature by feature.</li>
+<li><b>Would an enterprise customer feel confident?</b> In a demo, yes, until they compare two numbers. The contradictory late/overdue counts would end the confidence of any PMO head in the first review meeting.</li>
+<li><b>Does the interface communicate the underlying complexity?</b> It communicates the <i>quantity</i> of functionality, not its <i>structure</i>. A user cannot tell which screen is the source of truth for status, which for planning, which for reporting.</li>
+<li><b>Impressive but hard, or functional but weak?</b> Functional and moderately impressive, but hard to operate: important content starts below half the screen height on the Plan tab, and the same job (export, Gantt, week plan, hierarchy) is offered in several places with different behaviour.</li>
+<li><b>Five biggest dislikes:</b>
+  <ol>
+    <li>Contradictory headline metrics with no visible definition.</li>
+    <li>The project workspace header and tab stack: seven equal-weight buttons (Delete among them), ten tabs, sub-tabs and a view selector before any data.</li>
+    <li>Card-inside-card composition everywhere; no visual hierarchy between "headline", "section" and "detail".</li>
+    <li>Instructional sentences as a substitute for self-explanatory design ("Click a card: overdue and planned work by the Group by above, or the weekly customer update log…").</li>
+    <li>Duplication: the project Dashboard contains a full editable Gantt; exports appear on five surfaces; three different "Hierarchy" features; two alert icons in the top bar.</li>
+  </ol></li>
+<li><b>Keep:</b> the token-based dark/light theming, Ctrl K command palette, breadcrumbs, deep links (<code>?tab=Plan&amp;task=…</code>), Masters master–detail layout, the hierarchy canvas engine, skeleton loaders, the new status report page, per-column filters in Customer Hub tables, permission-aware rendering.</li>
+</ol>
+
+<h2 id="s3">3. Scores (out of 10, not inflated)</h2>
+<table class="scores">
+<tr><th>Area</th><th>Score</th><th>Why</th></tr>
+<tr><td><b>Overall UI/UX</b></td><td>5.5</td><td>Strong capability and theming dragged down by metric trust, density without hierarchy, and duplication.</td></tr>
+<tr><td>Visual design</td><td>6</td><td>Consistent palette and radius; weak type hierarchy, nested cards, two competing accent colours (logo teal vs navy primary).</td></tr>
+<tr><td>Usability</td><td>5</td><td>Core jobs are possible but slow: content buried under chrome, explanations needed to read KPIs, 99-item native selects.</td></tr>
+<tr><td>Navigation &amp; IA</td><td>5</td><td>Clear sidebar groups, but three-level project navigation, inconsistent naming (Import = <code>/excel-intelligence</code>, <code>/masters/…</code> vs <code>/master/…</code>), three "Hierarchy" concepts.</td></tr>
+<tr><td>Consistency</td><td>4.5</td><td>Dates in four formats, numbers that disagree, project cards that show different facts on Home vs Projects, buttons styled differently per screen.</td></tr>
+<tr><td>Data visualisation</td><td>5</td><td>Good timeline bars on project cards and the new report; KPI tiles are repetitive (four "Overdue by X" tiles showing the same total), no trend or comparison anywhere.</td></tr>
+<tr><td>Responsiveness</td><td>4</td><td>Mobile renders, but the project tab bar hides the active tab behind "+ Task", header buttons wrap into three rows, two floating buttons cover rows.</td></tr>
+<tr><td>Accessibility</td><td>5</td><td>Good: aria labels, keyboard shortcuts, focus styles, reduced-motion handling. Weak: 11–12 px muted text on dark, colour-only status in places, coloured team names on dark cards. <span class="assume">NOT TESTED</span> with a screen reader.</td></tr>
+</table>
+
+<h2 id="s4">4. Strengths of the current application</h2>
+<ul>
+<li><b>Design tokens exist</b> (<code>src/styles/tokens.css</code>, <code>globals.css</code>): colours, radii, type sizes and motion durations are centralised. This makes a redesign a re-skin, not a rewrite.</li>
+<li><b>Command palette (Ctrl K) and keyboard shortcuts</b> (G I, G P…): a genuine power-user feature.</li>
+<li><b>Deep links</b> to a tab, task, view or filtered drill-down: rare in internal tools, very valuable for e-mails and notifications.</li>
+<li><b>Masters</b> uses a proper master–detail layout with a filterable list and tabbed detail — the right pattern.</li>
+<li><b>Hierarchy canvas</b> (zoom, autosave indicator, versions, Customer/WFX sides) is sophisticated and works.</li>
+<li><b>Empty states</b> tell the user what to do next ("No individual tasks yet. Press Add task…").</li>
+<li><b>Permission-aware UI</b>: actions disappear rather than fail.</li>
+<li><b>Status report page</b> (new): cover, ring, Gantt, milestones — the clearest screen in the product and a good template for the rest.</li>
+</ul>
+
+<h2 id="s5">5. Critical weaknesses</h2>
+<ol>
+<li><b>Metric trust.</b> "Late", "overdue", "open items" and "open tasks" are different populations (plan tasks vs tasks + tracker events + gap specs + integrations; grace days; active-only) but share labels. <span class="obs">OBSERVED</span> six different answers for "how late is this work" across Home, project Summary, project Dashboard and Reports.</li>
+<li><b>The project workspace is the product, and it is the most crowded screen.</b> Title, subtitle, colour bar, 7 header buttons, 10 tabs + "+ Task" split button, then sub-tabs (Plan / Weekly plan), then a toolbar (search, view, filters, export), then a second toolbar (add milestone, expand, collapse, columns). On the Plan tab the first task row sits at ~54% of a 900 px screen.</li>
+<li><b>No visual hierarchy.</b> Page container, section, tile and table header are all rounded, bordered, dark-on-dark boxes. Headline numbers and secondary counts have similar weight. Nothing tells the eye where to land.</li>
+<li><b>Duplication of tools</b> (each with slightly different behaviour): Gantt (Plan › Gantt and project Dashboard), exports (Plan, Dashboard toolbar, Reports & integrations tab, Reports page, UAT, Deliverables), week plans (Plan › Weekly plan, Dashboard, home KPIs), hierarchy (Admin › Hierarchy teams, project Hierarchy, Customer Hub hierarchy), alerts (bell and warning triangle), back navigation (browser arrows in the top bar, breadcrumb, "← Projects" button).</li>
+<li><b>Explanation instead of design.</b> Nearly every panel carries a sentence of instructions. When the UI needs a manual, the layout is not doing its job.</li>
+<li><b>Mobile and tablet are an afterthought</b> for the screens that matter most (project workspace, Plan).</li>
+</ol>
+
+<h2 id="s6">6. Deep audit</h2>
+
+<h3>A. Visual design</h3>
+<ul>
+<li><b>Colour.</b> Disciplined dark palette — good. But two accents compete: the logo and loader are teal (<span class="swatch" style="background:#17b9c4"></span>#17b9c4) while primary buttons and active pills are slate-navy (<span class="swatch" style="background:#3b5583"></span>#3b5583 dark / #1f2a44 light). Teal reads as the brand, navy reads as "disabled-ish" on dark. Pick one interactive accent.</li>
+<li><b>Status colour overuse.</b> On project cards, "Late 227" is red text on a red-tinted box beside a red "Off track" badge beside a red progress bar. Four red signals for one fact desensitise the user. Use one strong signal per fact.</li>
+<li><b>Typography.</b> Poppins is a geometric display face: wide letterforms, low x-height density, weak figures for tables. Dense screens (Plan, Users, Masters list) suffer: names truncate early ("Ardmel Manufacturin…"). Body is 15 px, small 13 px, caption 12 px; many labels render at 11–12 px uppercase muted — hard to read on dark.</li>
+<li><b>Spacing &amp; composition.</b> The page itself is a rounded card with a border inside a padded shell, so every screen loses ~32 px on each side and adds a frame that carries no information. Inside, sections are cards, and tiles inside sections are cards: three levels of borders.</li>
+<li><b>Buttons.</b> No clear primary/secondary/tertiary system in practice. Project header: "← Projects", "Share", "Edit project", "Import", "Delete", "Versions", "Hierarchy" all look alike (Delete only differs by red text). Reports and Masters use filled navy for the primary — inconsistent with the header.</li>
+<li><b>Icons.</b> Lucide throughout — consistent family. But meaning drifts: the shield icon is "Hierarchy" in the project header and "Administration" in the sidebar.</li>
+<li><b>Motion.</b> Tilt-on-hover cards, ticker, count-up and word reveal are pleasant once; in a tool used all day they add latency and attention cost. Keep the loader and row hover; make the rest opt-in or remove.</li>
+</ul>
+
+<h3>B. Information architecture</h3>
+<ul>
+<li><b>Sidebar</b> is sensibly grouped (Overview, Work, Data, Insight, Administration) — keep. But "Notifications" sits under Insight, "Import" under Data while project import also lives in the project header, and "Hierarchy" under Administration means "team templates", not a project or customer hierarchy.</li>
+<li><b>Project tabs (10):</b> Summary, Dashboard, Plan, Delivered, Pending, UAT, Reports &amp; integrations, Files, Chat, Archive. Summary and Dashboard overlap (both show status and late counts). "Reports &amp; integrations" mixes outputs and configuration. Archive is a utility, not a tab.</li>
+<li><b>Naming.</b> Route <code>/excel-intelligence</code> for "Import"; <code>/masters/products</code> but <code>/master/departments</code>; page title "Master management" vs sidebar "Masters" vs breadcrumb "Customers"; the main dashboard lives at <code>/admin/dashboard</code>.</li>
+<li><b>Hidden content.</b> A customer's hierarchy opens in a full-screen dialog from the hub instead of being a tab of the customer; the person's customer list is a pop-up (now) rather than a person page.</li>
+<li><b>Missing shortcuts.</b> No "my projects" filter on Projects, no saved views on the Plan, no "jump to today" in Gantt.</li>
+</ul>
+
+<h3>C. Dashboard experience</h3>
+<ul>
+<li><b>Home</b> opens with "Welcome back, Super / Signed in as admin@example.com" — the most valuable 120 px of the app spent on a greeting.</li>
+<li>Three tabs (KPIs, Projects, Effort) each bring their own filter bar; the Customer filter is a native <code>&lt;select&gt;</code> with 99 options and no search.</li>
+<li><b>KPI grid:</b> nine equal tiles. Four of them ("Overdue by user / project / product / customer") show the same total sliced four ways — they are one KPI with a breakdown, not four KPIs. No tile shows change over time, so a manager cannot tell whether things are getting better.</li>
+<li><b>Project cards on Home</b> are the best dashboard element (progress, late, tasks done, next milestone, timeline bar) — but the same projects on the Projects page show none of this.</li>
+<li><b>Project Dashboard tab</b> is part report (print/PDF/PPT, KPI tiles) and part editor (an editable Gantt with "Add directly" form). A dashboard should be read-only and decision-oriented.</li>
+<li><b>Drill-down</b> exists (click a tile → list) — good — but the list is a different visual language from the Plan table it describes.</li>
+<li><b>Verdict:</b> dashboards display data; they do not yet support decisions. Missing: "what changed since last week", "what needs me", "which project is worst and why", in that order.</li>
+</ul>
+
+<h3>D. Tables and data management</h3>
+<ul>
+<li><b>Plan table:</b> good grouping by phase with progress, expand/collapse, column chooser, search with "/" shortcut. Problems: many columns are empty "–" for most rows (Responsible, Notification user, Location, Mode), planned dates are truncated ("10 Apr 26 → 18 Jan 27" clipped), the table starts low on screen, no density toggle.</li>
+<li><b>Users table:</b> designation and permission set are live dropdowns on every row — a stray scroll-wheel or click changes a user's access. Status column stacks three facts ("Draft / 2-step off / must change password") in small text. "Choose" buttons per row for customer/projects.</li>
+<li><b>Customer Hub tables:</b> per-column floating filters and sticky first column — enterprise-grade, keep. But the global search above duplicates the column filters.</li>
+<li><b>Drafts to review:</b> 55 rows, each with its own e-mail box and Approve button; no bulk paste/CSV, no "map to existing person" visible in the row.</li>
+<li><b>Masters list:</b> 300 px rail with "Load more (69 left)" — fine for picking, poor for scanning or comparing customers. Auto codes like <code>AFFLATUSINTE</code> look like truncation bugs.</li>
+<li><b>Pagination/sorting:</b> mixed — Reports table sorts by header, Users does not appear to, Masters uses load-more. Pick one standard.</li>
+</ul>
+
+<h3>E. Forms and workflows</h3>
+<ul>
+<li><b>Delete project</b> asks to type the code — correct for a destructive action.</li>
+<li><b>Date inputs</b> are native <code>dd-mm-yyyy</code> while every display uses "Dec 10, 26" or ISO "2026-02-02" — the user types one format and reads two others.</li>
+<li><b>Gantt "Add directly"</b> is a permanently visible five-field form above the chart; it should be a row action or the "+ Task" button.</li>
+<li><b>Import</b> page combines two unrelated jobs (build a project from a workbook; import/export masters) under long paragraphs of instructions.</li>
+<li><b>Project setup checklist</b> ("Finish setting this project up — 4 of 6 done") is a good pattern but sits above the project's health, pushing status down for every visit.</li>
+</ul>
+
+<h3>F. Interaction design</h3>
+<ul>
+<li>Feedback after actions is good (toasts, autosave indicator on canvases).</li>
+<li>Two floating buttons ("Quick add" and "Activity log") plus the dev "N" badge occupy the bottom of every page and cover table rows.</li>
+<li>Escape does not close the hierarchy dialog when focus is in the canvas.</li>
+<li>Expand/collapse: Plan uses "Expand all / Collapse all" buttons, Gantt uses "Collapse phases / Expand all" links, Masters uses a chevron menu — three patterns for one behaviour.</li>
+<li>Signed-out visit to <code>/</code> on the live site shows a grey skeleton indefinitely instead of the sign-in page <span class="obs">OBSERVED on wfx-pmo.vercel.app</span>.</li>
+<li>Unknown URLs show Next.js's default black 404 with no navigation <span class="obs">OBSERVED</span>.</li>
+</ul>
+
+<h3>G. Responsive design</h3>
+<ul>
+<li><b>375 px, project workspace:</b> header buttons wrap to three rows; the tab bar scrolls so the active tab ("Plan") sits under the "+ Task" button and is invisible; Plan table shows only the task column; floating buttons cover rows.</li>
+<li><b>375 px, Home:</b> renders as a single column of nine KPI cards — long but usable; the ticker clips titles.</li>
+<li><b>Tablet (768–1024):</b> sidebar collapses to a menu — good; Users and Plan tables require horizontal scroll with no sticky first column. <span class="assume">Partly tested.</span></li>
+<li>Gantt and hierarchy canvas are desktop tools; that is acceptable if mobile shows a read-only summary instead of a broken editor.</li>
+</ul>
+
+<h2 id="s7">7. Screen-by-screen issue register</h2>
+<table>
+<tr><th>Module / screen</th><th>Current problem</th><th>Why it is bad</th><th>User impact</th><th>Recommended solution</th><th>Priority</th></tr>
+<tr><td>Cross-app metrics</td><td>Same project: 227 late (Summary), Overdue 2 (Summary tile), 0 overdue of 22 (Dashboard), 2 late tasks (Reports). Portfolio: 449 late vs 0 overdue of 70.</td><td>Different populations share the label "late/overdue".</td><td>Managers stop trusting every number.</td><td>One metric glossary. Label scope on every figure ("Plan tasks overdue", "All items late incl. trackers"). Show both side by side where needed with an info tooltip linking to the definition.</td><td><span class="pill P0">P0</span></td></tr>
+<tr><td>Live site, signed-out "/"</td><td>Endless skeleton, no redirect.</td><td>Looks broken to a first-time visitor.</td><td>Users think the site is down.</td><td>Redirect to <code>/login</code> when no session; timeout with a message if the API is unreachable.</td><td><span class="pill P0">P0</span></td></tr>
+<tr><td>Project workspace (mobile)</td><td>Active tab hidden under "+ Task"; header wraps 3 rows; FABs cover rows.</td><td>The user cannot see where they are.</td><td>Mobile unusable for the core screen.</td><td>Mobile: header → title + overflow menu; tabs → select or bottom sheet; one FAB only.</td><td><span class="pill P0">P0</span></td></tr>
+<tr><td>404</td><td>Default black Next.js 404.</td><td>Breaks the product frame; no route back.</td><td>Dead end.</td><td>Branded not-found inside the shell with search and "Go to Projects".</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Project header</td><td>7 equal buttons incl. Delete; "← Projects" duplicates breadcrumb and back arrow.</td><td>No primary action; destructive action at the same level as Share.</td><td>Slower decisions; risk of misclicks.</td><td>Primary: "+ Task". Secondary: Share, Edit. Overflow ⋯: Import, Versions, Hierarchy, Copy, Delete (last, red).</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Project tabs</td><td>10 tabs + sub-tabs + view selector; Summary and Dashboard overlap.</td><td>Three navigation levels before data.</td><td>Plan rows start at ~54% screen height.</td><td>6 tabs: Overview, Plan, Delivery (Delivered+Pending+UAT), Files, Chat, Reports. Archive → overflow. View switch (Table/Gantt/Board/Calendar/Week) as a segmented control in the table toolbar.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Project Dashboard tab</td><td>Contains a full editable Gantt with "Add directly".</td><td>Duplicate of Plan › Gantt; mixes reporting with editing.</td><td>Two places to edit the plan.</td><td>Dashboard becomes read-only Overview; Gantt only in Plan.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Home dashboard</td><td>Greeting + e-mail take the top; 9 equal KPI tiles; 4 tiles are one metric.</td><td>Prime space wasted; no hierarchy.</td><td>The manager scans instead of reads.</td><td>Top: "Needs you" strip (late, due this week, approvals). Then one Overdue tile with a breakdown toggle (user/project/product/customer). Then portfolio cards.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Home filters</td><td>Customer filter is a native select with 99 entries.</td><td>Unsearchable at this size.</td><td>Slow and error-prone.</td><td>Searchable combobox (the app already has one in Projects).</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Dates</td><td>"Dec 10, 26", "2026-02-02", "10-12-2026", "dd-mm-yyyy", "in 0 d" next to "Today".</td><td>Four formats; 2-digit years ambiguous.</td><td>Misreads of deadlines.</td><td>One format: "10 Dec 2026" (tables "10 Dec 26" only where space-critical, with year in tooltip). Relative text: "today / in 3 days / 5 days late".</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Hierarchy (three features)</td><td>Admin › Hierarchy = team templates; project Hierarchy button; Customer Hub hierarchy dialog.</td><td>Same word, different objects and editors.</td><td>Users edit the wrong one.</td><td>Rename: "Team templates" (admin), "Project team" (project tab), "Customer team" (customer tab). One canvas component, three scopes.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Users table</td><td>Live dropdowns for designation and permission set on every row.</td><td>Access can change by accident.</td><td>Security and audit risk.</td><td>Read-only cells; edit in a side panel with Save; bulk actions on selection.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Top bar</td><td>Back/forward arrows, breadcrumb, search, Projects switcher, bell, warning triangle (9+), theme, +, avatar.</td><td>Two alert icons; switcher duplicates Ctrl K; arrows duplicate the browser.</td><td>Noise in the always-visible area.</td><td>Breadcrumb · search (Ctrl K, includes projects) · one inbox icon (notifications + alerts tabs) · + · avatar. Theme in avatar menu.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Exports</td><td>Offered on 5+ surfaces with different formats.</td><td>Users cannot tell which export is "the report".</td><td>Inconsistent files sent to customers.</td><td>One "Export" menu per context (table → Excel; report → PDF/PPT/Excel). Reports page is the catalogue.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Plan table</td><td>Mostly-empty columns shown by default; dates truncated; two toolbars.</td><td>Wasted width, lost information.</td><td>Horizontal scrolling for basic facts.</td><td>Default columns: Task, Owner, Start, Finish, Status, Late; others via Columns. One toolbar. Density toggle.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Gantt</td><td>Opens at project start; today off-screen; "Add directly" form always visible; instructions sentence.</td><td>The question is always "where are we now".</td><td>Extra scrolling every visit.</td><td>Open centred on today; "Today" button; zoom presets; add via "+ Task" or row hover.</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Project setup checklist</td><td>Sits above health on Summary every visit.</td><td>Setup is occasional; health is every day.</td><td>Status pushed down.</td><td>Collapsible banner under the header, or a "Setup 4/6" chip that opens it.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Projects list</td><td>Cards lack health, progress, late; "? to ?" for missing dates; tiny Delete icon.</td><td>Inconsistent with Home cards.</td><td>Must open each project to see status.</td><td>Reuse the Home project card; "Dates not set" text; Delete in card overflow.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Import</td><td>Two jobs on one page; long instruction paragraphs; route <code>/excel-intelligence</code>.</td><td>Unclear entry point.</td><td>First-time users hesitate.</td><td>Stepper: 1 Download template · 2 Upload · 3 Review matches · 4 Create. Masters import moves to Masters.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Drafts to review</td><td>One-by-one e-mail entry for 55 people.</td><td>No bulk path.</td><td>Tedious admin work.</td><td>Paste a two-column list or upload CSV; "map to existing" per row.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Masters</td><td>Title "Master management" vs nav "Masters" vs crumb "Customers"; load-more rail.</td><td>Naming drift; poor scanning.</td><td>Minor confusion.</td><td>Title = "Customers"; add a table view toggle for scanning.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Help text</td><td>Instruction sentences on most panels.</td><td>Design leaning on prose.</td><td>Reading cost on every visit.</td><td>Move to (i) tooltips and the guide; keep one line max where essential.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Floating buttons</td><td>"Quick add" and "Activity log" FABs cover content.</td><td>Overlap tables and pagination.</td><td>Mis-taps, hidden rows.</td><td>Quick add → top bar "+"; Activity log → project overflow / right drawer.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Status colour</td><td>Four red signals for one fact on project cards.</td><td>Alarm fatigue.</td><td>Real red stops standing out.</td><td>One badge + one number; neutral tile backgrounds.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Typography</td><td>Poppins in dense tables; 11–12 px muted labels.</td><td>Wide letterforms, low legibility at small sizes.</td><td>Truncation, eye strain.</td><td>Inter (or IBM Plex Sans) with tabular figures; 13 px minimum for data.</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Admin › Hierarchy cards</td><td>Team names in coloured text on dark cards.</td><td>Low contrast.</td><td>Hard to read.</td><td>Name in body colour; colour only in the top bar / avatar ring.</td><td><span class="pill P3">P3</span></td></tr>
+<tr><td>Motion</td><td>Tilt, ticker, count-up on every visit.</td><td>Attention cost in a daily tool.</td><td>Mild distraction.</td><td>Keep loader and row hover; drop tilt; count-up only on first load.</td><td><span class="pill P3">P3</span></td></tr>
+<tr><td>Canvas dialog</td><td>Escape doesn't close when canvas has focus.</td><td>Inconsistent modal behaviour.</td><td>Minor friction.</td><td>Escape closes unless a canvas edit is in progress.</td><td><span class="pill P3">P3</span></td></tr>
+</table>
+
+<h2 id="s8">8. Navigation and information architecture</h2>
+<pre class="wf">SIDEBAR (proposed)                         PROJECT WORKSPACE (proposed)
+───────────────────                        ─────────────────────────────────────────────
+Home                                       Projects / TEGRA-ERP            [Share][+ Task][⋯]
+My work         (tasks, support, time)     WFX ERP + MES + Finance  ● Late · Go-live 01 Jun 2027
+Projects                                   ┌ Overview │ Plan │ Delivery │ Files │ Chat │ Reports ┐
+Customers       (hub + master record)        Plan toolbar: [Table|Gantt|Board|Week|Calendar] [Filter] [Export]
+Reports
+──────────                                 ⋯ menu: Edit · Import plan · Versions · Project team
+Data            Products · Locations ·              · Copy · Archive · Delete
+                Departments · Templates ·
+                Import · Drafts
+Admin           Users · Permission sets ·
+                Team templates · Flex fields ·
+                Chats · Audit log</pre>
+<ul>
+<li>Merge <b>Customer Hub</b> and <b>Masters › Customers</b> into one <b>Customers</b> area: list (cards/table, people view) → customer page with tabs Overview, Team (hierarchy), Products, Locations, Projects, Support. Today the same customer lives in two places.</li>
+<li><b>My work</b> absorbs My tasks, support tasks and timesheet.</li>
+<li>Notifications and alerts become one inbox in the top bar, not a sidebar item.</li>
+<li>Routes follow labels: <code>/import</code>, <code>/data/departments</code>, <code>/</code> for Home.</li>
+</ul>
+
+<h2 id="s9">9. Three redesign directions</h2>
+<div class="grid3">
+<div class="card"><h4>A · Premium Enterprise SaaS</h4>
+<p><b>Visual language:</b> calm, generous whitespace, few borders, hierarchy through type weight and spacing. <b>Type:</b> Inter, 14 px base, strong H1/H2. <b>Colour:</b> neutral greys, one accent (WFX teal), status colours only for status. <b>Sidebar:</b> slim, icons + labels, collapsible groups. <b>Dashboard:</b> few large numbers with trend lines, narrative "what changed". <b>Tables:</b> comfortable rows, hover actions. <b>Forms:</b> side panels, sectioned. <b>Interaction:</b> restrained motion.</p>
+<p><b>Strength:</b> trust, clarity, sells well to executives. <b>Weakness:</b> low density frustrates PMO operators with 150-task plans.</p></div>
+<div class="card"><h4>B · Data-driven operational platform</h4>
+<p><b>Visual:</b> compact, grid-aligned, tables first. <b>Type:</b> Inter/IBM Plex with tabular figures, 13 px data. <b>Colour:</b> neutral base, semantic colours carry meaning (Power BI-like). <b>Sidebar:</b> dense, with saved views. <b>Dashboard:</b> KPI strip + breakdowns + sortable lists + drill-through. <b>Tables:</b> density toggle, frozen columns, inline edit, bulk actions. <b>Forms:</b> inline and drawer. <b>Interaction:</b> keyboard-first.</p>
+<p><b>Strength:</b> speed for daily users, fits the data volume. <b>Weakness:</b> can look like a spreadsheet; weaker customer-facing impression.</p></div>
+<div class="card"><h4>C · Modern interactive PM platform</h4>
+<p><b>Visual:</b> rich cards, timelines, boards, canvases (Monday/ClickUp-like). <b>Type:</b> friendly sans. <b>Colour:</b> colourful project identities. <b>Sidebar:</b> spaces and favourites. <b>Dashboard:</b> widget canvas. <b>Tables:</b> board/list hybrids. <b>Forms:</b> inline everywhere. <b>Interaction:</b> drag-and-drop, motion.</p>
+<p><b>Strength:</b> engaging, great for hierarchy and Gantt. <b>Weakness:</b> encourages the clutter you already have; colour noise; harder to keep consistent.</p></div>
+</div>
+
+<h2 id="s10">10. Recommended direction</h2>
+<p class="verdict"><b>A + B, with C confined to two canvases.</b> Use A's shell, typography and restraint everywhere; use B's density, table standards and dashboard model for Plan, Users, Reports, Masters and the home dashboard; keep C's interactive style only for the Gantt and the hierarchy canvas, where direct manipulation is the job. This matches who uses WFX-PMO: PMO operators who live in plans and tables daily, and managers and customers who read status weekly.</p>
+<p>References, not templates: Linear (shell restraint, keyboard), Jira (issue table density), Power BI (KPI → breakdown → detail), Notion (side-panel editing), Asana (timeline clarity). The WFX language: neutral surfaces, one teal accent, semantic status colours, Inter with tabular figures, 4 px grid, single-border cards.</p>
+
+<h2 id="s11">11. Screen-by-screen redesign strategy</h2>
+
+<h3>11.1 App shell</h3>
+<p><b>Now:</b> page content sits inside a bordered rounded card inside the shell; top bar has 10 controls. <b>Remove:</b> the page-card frame, back/forward arrows, Projects switcher, second alert icon, FABs. <b>Keep:</b> sidebar groups, Ctrl K, breadcrumb. <b>New:</b> inbox popover; "+" create menu (task, project, support task, customer). <b>Gain:</b> ~64 px width and a calmer frame on every screen.</p>
+<pre class="wf">BEFORE                                            AFTER
+┌sidebar┐┌[←][→] Crumb  [Search][Projects▾][🔔][⚠9][☾][+][SA]┐   ┌sidebar┐ Crumb / Crumb          [⌕ Ctrl K][📥 9][+][SA]
+│       ││ ┌───────────────── page card ─────────────────┐ │   │       │ Page title            [Primary][Secondary][⋯]
+│       ││ │ Title                                        │ │   │       │ ─────────────────────────────────────────────
+│       ││ │ ┌card┐ ┌card┐ ┌card┐                         │ │   │       │ content edge-to-edge, sections separated by
+│       ││ └──────────────────────────────────────────────┘ │   │       │ spacing and one hairline, not boxes
+└───────┘└────────────────────────────── [Quick add][Log] ─┘   └───────┘</pre>
+
+<h3>11.2 Home dashboard</h3>
+<p><b>Now:</b> greeting, ticker, three tabs, filter card, nine equal KPI tiles or project cards. <b>Wrong:</b> no "what needs me", duplicate overdue tiles, contradictory totals across tabs. <b>Remove:</b> greeting/e-mail line, three of the four overdue tiles. <b>Keep:</b> project cards with timeline bar, week navigator, Coming up (as a list, not a ticker). <b>Reposition:</b> filters into one toolbar row.</p>
+<pre class="wf">Home                                   Customer [All ▾ searchable]  Week [◀ 7–13 Dec 2026 ▶]
+┌ Needs you ───────────────────────────────────────────────────────────────────────────┐
+│ 5 overdue (mine) · 3 due this week · 2 sign-offs waiting · 1 customer update not sent │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+ Overdue  14  ▲3 vs last week    Due 14d  0     Planned this week 25 (36%)    Reviews 0/3
+ [by user | project | product | customer]  ← one tile, breakdown toggle shows a ranked bar list
+┌ Portfolio ─────────────────────────────── sort: worst first ▾ ┐ ┌ Coming up ──────────────┐
+│ ● Late  WFX ERP + MES…   12%  ███░░░░░  227 late items ⓘ    │ │ Today   Blueprint sign-off│
+│ ● Late  Tegra ERP ph 2    0%  ░░░░░░░░    9 late items       │ │ 18 Dec  UAT acceptance ×5 │
+│ ● Late  Tegra Tracker    19%  ██░░░░░░  213 late items       │ │ 21 Dec  Gap tracker sign… │
+└──────────────────────────────────────────────────────────────┘ └──────────────────────────┘</pre>
+
+<h3>11.3 Project workspace and Overview</h3>
+<p><b>Now:</b> 7 header buttons, 10 tabs, setup checklist above health, Summary and Dashboard overlap. <b>Merge</b> Summary + Dashboard into <b>Overview</b> (read-only): health with reason, 4 KPIs with explicit scope, phase timeline, needs attention, coming up, who has the work. <b>Move</b> setup checklist into a "Setup 4/6" chip. <b>Remove</b> the editable Gantt from Overview.</p>
+<pre class="wf">Projects / TEGRA-ERP                                             [Share] [+ Task ▾] [⋯]
+WFX ERP + MES + Finance Implementation   Draft · Kick-off · 02 Feb 2026 → 01 Jun 2027  (Setup 4/6)
+Overview   Plan   Delivery   Files   Chat   Reports
+─────────────────────────────────────────────────────────────────────────────────────────────
+● LATE  227 of 634 open items late (36%)  — plan 2 · trackers 16 · gap specs 140 · integrations 51 ⓘ
+Progress 12%      Plan tasks overdue 2      Due in 14 days 0      Waiting approval 0
+Timeline  Q2 2026 ───────────────┃today──────────── Q2 2027
+  Business Blueprint   ███████▒▒▒▒▒▒▒
+  Gap Tracker                     ██▒▒▒▒
+Needs attention (2)                         Coming up (next 14 days)</pre>
+
+<h3>11.4 Plan (table, Gantt, week)</h3>
+<p><b>Now:</b> Plan/Weekly plan sub-tabs + View select + two toolbars. <b>New:</b> one toolbar with a view switch (Table · Gantt · Board · Week · Calendar), search, filter chips, Columns, density, Export. Default columns reduced to six. Gantt opens centred on today with a Today button; adding a task is "+ Task" or a hover "+" on a phase row. Weekly plan is the "Week" view, not a separate sub-tab.</p>
+<pre class="wf">[Table|Gantt|Board|Week|Calendar]  [⌕ Search /]  [Owner ▾][Status ▾][Phase ▾]   [Columns][≡ density][Export ▾]
+▾ Business Blueprint                         1/3 ██░░   10 Apr – 18 Jan
+   ✓ Business Blueprint Creation    WFX      10 Apr 26  18 Jan 27   Done
+   ○ Business Blueprint Submission  WFX      15 May 26  28 Feb 27   In progress
+   ○ Business Blueprint Sign-off    Tegra    21 May 26  05 Mar 27   203 d late  ●
+▸ Gap Tracker – Proto & Specs                0/3       20 Nov – 20 Mar</pre>
+
+<h3>11.5 Hierarchy and organisation chart</h3>
+<p><b>Keep</b> the canvas engine. <b>Change</b> naming (Team templates / Project team / Customer team) and placement (a tab on the project and on the customer, not a dialog). Draft people show a dashed avatar ring and "Draft" chip so it is obvious who is not yet a real user.</p>
+
+<h3>11.6 Data tables (Users as the reference)</h3>
+<p>Read-only rows; click opens a right-hand panel to edit; checkboxes enable bulk actions (change permission set, activate, approve drafts); sticky header and first column; column filters as on the Customer Hub; one pagination standard (25/50/100 with total).</p>
+
+<h3>11.7 Smart Import</h3>
+<pre class="wf">Import a project from Excel
+ ① Template ─── ② Upload ─── ③ Review matches ─── ④ Create
+   [Download]     drop zone     customers ✓ 1   products ✓ 6 · new 2 (draft)
+                                people ✓ 9 · new 4 (draft)   warnings 3 ▸
+                                                     [Back]  [Create project as Draft]</pre>
+
+<h3>11.8 Reports</h3>
+<p>Already the strongest area after this week's work: keep the All projects / One project / Effort structure and the new status report. Change: make Reports the only export catalogue (other screens link here), and add "Scheduled e-mail" per report later.</p>
+
+<h3>Screens to leave largely as they are</h3>
+<p>Masters master–detail, Customer Hub tables (minus the duplicate search), sign-in page, status report page, delete confirmation, empty states.</p>
+
+<h2 id="s12">12. Recommended design system</h2>
+<table>
+<tr><th>Token</th><th>Recommendation</th></tr>
+<tr><td>Primary (interactive)</td><td><span class="swatch" style="background:#0e9aa7"></span>Teal 600 #0E9AA7 (light) / <span class="swatch" style="background:#22c3cf"></span>#22C3CF (dark) — matches the logo; replaces navy for buttons, links, active states. Text on teal checked to ≥4.5:1.</td></tr>
+<tr><td>Secondary</td><td>Neutral buttons (surface + border). No second brand hue.</td></tr>
+<tr><td>Neutrals</td><td>Slate scale: 50 #F8FAFC · 100 #F1F5F9 · 200 #E2E8F0 · 400 #94A3B8 · 600 #475569 · 800 #1E293B · 900 #0F172A · dark bg #0B1220, surface #111A2B, raised #16213A.</td></tr>
+<tr><td>Status</td><td>Success #16A34A · Warning #D97706 · Danger #DC2626 · Info #2563EB · Neutral #64748B. Always with an icon or word.</td></tr>
+<tr><td>Typography</td><td>Inter (UI) with <code>font-variant-numeric: tabular-nums</code> for data; Geist Mono for codes. Scale: 24/20/16/14/13/12 px; data never below 13 px; caption 12 px used sparingly; weights 400/500/600.</td></tr>
+<tr><td>Spacing</td><td>4 px base: 4, 8, 12, 16, 24, 32, 48. Page gutter 24 px; section gap 32 px.</td></tr>
+<tr><td>Radius</td><td>6 px controls, 10 px cards and dialogs, 999 px only for chips/badges.</td></tr>
+<tr><td>Shadows</td><td>None on in-page cards (border only); one elevation for popovers/drawers; one for dialogs.</td></tr>
+<tr><td>Buttons</td><td>Primary (filled teal, one per view), Secondary (outline), Tertiary (text), Danger (red, only in confirmations and the last item of overflow menus). Sizes 32/36/40 px.</td></tr>
+<tr><td>Inputs</td><td>36 px height, label above, helper below, error in danger colour with icon; date pickers display "10 Dec 2026"; searchable combobox for any list over 10 items.</td></tr>
+<tr><td>Modals</td><td>Dialogs only for confirmation and short creation (≤5 fields); editing in right-hand drawers; full pages for imports and complex setup. Escape always closes unless there are unsaved changes (then confirm).</td></tr>
+<tr><td>Tables</td><td>Row heights 32 (compact) / 40 (default); sticky header + first column; right-aligned numbers; hover row actions; bulk bar on selection; empty, loading (skeleton rows) and error states defined.</td></tr>
+<tr><td>Cards</td><td>One border, no nesting of bordered cards; title 14/600, metric 24/600 tabular, meta 12 muted.</td></tr>
+<tr><td>Navigation</td><td>Sidebar 240 px (64 collapsed); max 2 levels; top bar: breadcrumb, search, inbox, create, account. Tabs max 7; beyond that, overflow.</td></tr>
+<tr><td>Iconography</td><td>Lucide 16 px in tables/buttons, 20 px in navigation; one icon = one meaning (a glossary in the design-system page).</td></tr>
+<tr><td>Status indicators</td><td>Badge = dot + word ("● Late"); progress bars neutral fill with status colour only when off track.</td></tr>
+<tr><td>Charts</td><td>One axis per chart; categorical colours in fixed order; status colours never reused as series; direct labels for ≤4 series; tooltips on every mark; "Today" line in red on all time charts.</td></tr>
+<tr><td>Breakpoints</td><td>sm 640 · md 768 · lg 1024 · xl 1280 · 2xl 1536. Below md: sidebar drawer, tabs → select, tables → card lists for non-editing views, canvases read-only.</td></tr>
+</table>
+
+<h2 id="s13">13. Functionality protection</h2>
+<table>
+<tr><th>Change type</th><th>Examples</th><th>Backend impact</th></tr>
+<tr><td><b>Visual only</b></td><td>Typography, accent colour, card frames, button hierarchy, date formatting, status badges, motion reduction.</td><td>None. Token and component changes only.</td></tr>
+<tr><td><b>UX workflow</b></td><td>Merge Summary+Dashboard into Overview, move Gantt to Plan only, header overflow menu, Users side-panel editing, Import stepper, top-bar inbox, Customers area merging Hub + Masters customer page.</td><td>None to APIs; routes may change — keep old routes as redirects so links in e-mails and notifications keep working.</td></tr>
+<tr><td><b>Business logic (flagged, needs your decision)</b></td><td>Metric definitions and labels ("late" vs "overdue", scope of items counted). The calculations stay; the API may need to return the scope label alongside each figure.</td><td>Small additive API change (a <code>scope</code> field); no data change.</td></tr>
+</table>
+<ul>
+<li>Every redesigned component keeps using the existing endpoints and permission checks (<code>can()</code>, server <code>require()</code>).</li>
+<li>No component duplication: one table component, one canvas, one card, one export menu.</li>
+<li>Deep links, keyboard shortcuts and the command palette are preserved.</li>
+</ul>
+
+<h2 id="s14">14. Prioritised roadmap and complexity</h2>
+<table>
+<tr><th>Phase</th><th>Work</th><th>Complexity</th></tr>
+<tr><td><b>0 · Trust (1 week)</b></td><td>Metric glossary and scoped labels everywhere; signed-out redirect and API timeout; branded 404; mobile project header and tab fix.</td><td>Low–Medium</td></tr>
+<tr><td><b>1 · Foundations (2 weeks)</b></td><td>Design tokens v2 (Inter, teal accent, radius, spacing), button system, date formatter, remove page-card frame, top bar clean-up, FAB removal.</td><td>Medium</td></tr>
+<tr><td><b>2 · Project workspace (2–3 weeks)</b></td><td>Header overflow, 6 tabs, Overview (merge Summary+Dashboard), Plan single toolbar with view switch, Gantt "today" behaviour.</td><td>High</td></tr>
+<tr><td><b>3 · Dashboards (2 weeks)</b></td><td>Home "Needs you" strip, single Overdue KPI with breakdown, trends vs last week, searchable filters.</td><td>Medium</td></tr>
+<tr><td><b>4 · Tables &amp; admin (2 weeks)</b></td><td>Table standard (density, sticky, bulk, side-panel edit) applied to Users, Plan, Masters, Drafts (bulk approve).</td><td>Medium</td></tr>
+<tr><td><b>5 · IA consolidation (2 weeks)</b></td><td>Customers area (Hub + master record), hierarchy renaming and placement, Import stepper, route clean-up with redirects.</td><td>High</td></tr>
+<tr><td><b>6 · Responsive &amp; a11y pass (1 week)</b></td><td>Mobile card views, contrast audit, screen-reader pass.</td><td>Medium</td></tr>
+</table>
+
+<h2 id="s15">15. Final answer</h2>
+<div class="verdict">
+<p><b>Change first:</b> the numbers. Give every "late/overdue" figure a single definition and a visible scope, so the same project never shows 227, 2 and 0 at once. Then the project workspace header and tabs — it is the screen people live in, and today it spends half the viewport on navigation.</p>
+<p><b>Change completely:</b> the dashboard model (from "nine equal tiles" to "needs you → one KPI with breakdowns → ranked projects"), the project tab structure (10 → 6, Summary+Dashboard → Overview), the button hierarchy, the typography (Poppins → Inter with tabular figures), and the split between Customer Hub and Masters customers.</p>
+<p><b>Leave untouched:</b> the backend and its APIs, permissions, deep links, command palette, the hierarchy canvas engine, the Masters master–detail pattern, the Customer Hub column filters, and the new status report — refine their styling, not their behaviour.</p>
+</div>
+<p class="sub" style="margin-top:28px">Awaiting your approval before any implementation. Nothing in the application was changed during this audit.</p>
+</main>
+</body>
+</html>

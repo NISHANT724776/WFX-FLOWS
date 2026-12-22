@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFX Flow — Inconsistency report (path to 10/10)</title>
+<style>
+  :root { --ink:#0f172a; --muted:#475569; --line:#e2e8f0; --bg:#f8fafc; --card:#fff; --brand:#0b6b75; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 Inter,"Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:1120px; margin:0 auto; padding:40px 28px 80px; }
+  h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:21px; margin:44px 0 8px; padding-top:14px; border-top:2px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 6px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .note { background:#ecfeff; border:1px solid #a5f3fc; border-radius:10px; padding:12px 14px; font-size:14px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); font-size:13.5px; margin:8px 0 16px; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; font-weight:600; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
+  code { font:12.5px "Cascadia Mono",Consolas,monospace; background:#f1f5f9; padding:1px 4px; border-radius:4px; }
+  .pill { display:inline-block; font-weight:700; font-size:11.5px; padding:1px 8px; border-radius:999px; color:#fff; white-space:nowrap; }
+  .P0{background:#b91c1c}.P1{background:#c2410c}.P2{background:#a16207}.P3{background:#475569}
+  .std { background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:0 8px 8px 0; margin:6px 0 12px; font-size:14px; }
+  .sw { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-1px; margin-right:4px; border:1px solid rgba(0,0,0,.15); }
+  nav.toc { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 18px; columns:2; font-size:14px; }
+  nav.toc a { color:var(--brand); text-decoration:none; display:block; }
+  @media (max-width:800px){ nav.toc{columns:1} }
+  @media print { h2 { break-before:page; } table { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+<h1>WFX Flow — inconsistency report</h1>
+<p class="sub">Measured on 10 Dec 2026 on the local build, after the first round of redesign fixes. Current score <b>6.8 / 10</b>. Numbers come from a scan of all 237 screen files (<code>frontend/src/**/*.tsx</code>) and from checking the screens in the browser at 1440 px, 768 px and 375 px, dark and light.</p>
+
+<div class="note"><b>How to read this.</b> Each section names one kind of inconsistency, shows how many places have it, lists the worst examples with their files, and ends with <span style="color:#166534;font-weight:600">the one standard to adopt</span>. The checklist in section 15 is the definition of done for 10/10. Paths are relative to <code>frontend/src/</code>.</div>
+
+<nav class="toc">
+<a href="#s1">1. Scorecard: what blocks 10/10</a>
+<a href="#s2">2. Numbers and metric words</a>
+<a href="#s3">3. Dates</a>
+<a href="#s4">4. Status and health colours</a>
+<a href="#s5">5. Status and health words</a>
+<a href="#s6">6. Text sizes</a>
+<a href="#s7">7. Colours outside the theme</a>
+<a href="#s8">8. Buttons and actions</a>
+<a href="#s9">9. Form controls</a>
+<a href="#s10">10. Confirmations, loading, empty and error states</a>
+<a href="#s11">11. Shapes: corners, borders, cards</a>
+<a href="#s12">12. Naming, page titles and routes</a>
+<a href="#s13">13. Screen-level inconsistencies</a>
+<a href="#s14">14. Responsive and accessibility gaps</a>
+<a href="#s15">15. The 10/10 checklist</a>
+<a href="#s16">16. Fix order and effort</a>
+</nav>
+
+<h2 id="s1">1. Scorecard: what blocks 10/10</h2>
+<table>
+<tr><th>Area</th><th>Now</th><th>What blocks a 10</th><th>Sections</th></tr>
+<tr><td>Visual design</td><td class="n">7.5</td><td>603 raw palette classes and 196 hex colours outside the theme; 7 corner styles; two border widths</td><td>7, 11</td></tr>
+<tr><td>Usability</td><td class="n">6.5</td><td>Live dropdowns in the Users table; 25 browser <code>confirm()</code> pop-ups; 51 native date boxes</td><td>9, 10, 13</td></tr>
+<tr><td>Navigation &amp; naming</td><td class="n">6.5</td><td>9 project tabs; 3 features called "Hierarchy"; routes that don't match labels; Customer Hub vs Masters</td><td>12, 13</td></tr>
+<tr><td>Consistency</td><td class="n">6.5</td><td>16 different date formats; "In progress" drawn in two colours; 5 loading styles; 3 empty-state styles</td><td>3, 4, 10</td></tr>
+<tr><td>Data visualisation</td><td class="n">6.5</td><td>Two "late" numbers on two tabs of the same project; no week-on-week trend; 6 copies of the status colour map</td><td>2, 4</td></tr>
+<tr><td>Responsiveness</td><td class="n">6</td><td>Wide tables without sticky first column on tablet; Masters detail hidden on tablet</td><td>14</td></tr>
+<tr><td>Accessibility</td><td class="n">6.5</td><td>247 labels at 8–11 px; colour-only status in Gantt legends; no screen-reader pass</td><td>6, 14</td></tr>
+</table>
+
+<h2 id="s2">2. Numbers and metric words <span class="pill P0">P0</span></h2>
+<p>Every count is now labelled, but the same project still shows different "late" figures on different tabs, and a reader has to know the difference.</p>
+<table>
+<tr><th>Screen</th><th>Label shown</th><th>Value (WFX ERP)</th><th>What it counts</th><th>File</th></tr>
+<tr><td>Project › Overview tile</td><td>Late plan tasks</td><td class="n">2</td><td>Plan tasks past finish <i>or</i> past start</td><td><code>components/project/ProjectSummary.tsx</code></td></tr>
+<tr><td>Project › Overview health line</td><td>open items … are late</td><td class="n">227 / 634</td><td>Plan + trackers + gap specs + integrations</td><td><code>backend/app/modules/dashboards/insight.py</code></td></tr>
+<tr><td>Project › Dashboard tile</td><td>Overdue plan tasks</td><td class="n">0 / 22</td><td>Plan tasks past finish + grace only</td><td><code>components/dash/MyDashboard.tsx</code></td></tr>
+<tr><td>Project › Dashboard subtitle</td><td>"0 overdue"</td><td class="n">0</td><td>Same as tile</td><td><code>components/dash/MyDashboard.tsx:117</code></td></tr>
+<tr><td>Reports › table column</td><td>Late plan tasks</td><td class="n">2</td><td>Same as Overview tile</td><td><code>app/(app)/reports/client.tsx</code></td></tr>
+<tr><td>Home › project card</td><td>Late items</td><td class="n">227</td><td>Same as health line</td><td><code>components/insights/HomeDashboard.tsx</code></td></tr>
+<tr><td>Home › KPI tile</td><td>Overdue plan tasks</td><td class="n">0 / 70</td><td>Same as Dashboard tile (portfolio)</td><td><code>components/insights/PortfolioKpis.tsx</code></td></tr>
+</table>
+<p>Other number issues:</p>
+<ul>
+<li>"Open tasks" is <b>22</b> on the Dashboard but the Overview says "1 of <b>23</b> tasks done". One count leaves milestones out, the other doesn't, and neither says so.</li>
+<li>Percentages use different denominators: Home "0%" is a share of open plan tasks, Reports "10" is average progress, and the Overview ring is the share of tasks done.</li>
+<li>No figure anywhere shows a change against last week.</li>
+</ul>
+<div class="std"><b>Standard:</b> three words only. <b>Overdue</b> = past finish (plan tasks). <b>Late</b> = past start or finish (plan tasks). <b>Late items</b> = all sources. Every figure shows its word and an (i). Where two are relevant (Overview), show them <i>side by side</i>: "2 late plan tasks · 227 late items across all sources". Merge the Overview and Dashboard tabs so the project has one place for status. Add "▲/▼ n vs last week" to the late and overdue figures.</div>
+
+<h2 id="s3">3. Dates <span class="pill P1">P1</span></h2>
+<p>The shared formatter <code>fmt()</code> in <code>lib/plan.ts</code> now gives "10 Dec 2026", but <b>32 files</b> still format dates themselves, in <b>16 different ways</b>.</p>
+<table>
+<tr><th>What appears on screen</th><th>Where</th><th>Source</th></tr>
+<tr><td>2026-02-02 to 2027-06-01 (raw ISO)</td><td>Projects list cards and table</td><td><code>components/projects/ProjectsList.tsx:169, 197</code></td></tr>
+<tr><td>? to ?</td><td>Projects list, project without dates</td><td><code>components/projects/ProjectsList.tsx:169</code></td></tr>
+<tr><td>10 Apr 26 → 18 Jan 27 (2-digit year)</td><td>Plan table "Planned" column</td><td><code>components/project/PlanGrid.tsx</code></td></tr>
+<tr><td>Apr 26 – Apr 27 (month + 2-digit year)</td><td>Phase status timeline bars</td><td><code>components/dash/parts.tsx</code></td></tr>
+<tr><td>10-12-2026 / dd-mm-yyyy</td><td>51 native date boxes (Report date, Projects filter, forms)</td><td>native <code>type="date"</code></td></tr>
+<tr><td>Browser-language formats (<code>toLocaleDateString(undefined…)</code>, 10 places)</td><td>Ticker, Timesheet, Calendar, Chat, Notifications, Log</td><td><code>MilestoneTicker</code>, <code>Timesheet</code>, <code>Calendar</code>, <code>ChatTab</code>, <code>NotificationsBell</code>, <code>LogPanel</code></td></tr>
+<tr><td>"in 0 d" beside "Today"</td><td>Home project card, next milestone</td><td><code>components/insights/HomeDashboard.tsx</code></td></tr>
+<tr><td>"3 d overdue", "10 d overdue", "203 d late"</td><td>KPI lists, attention lists</td><td>several</td></tr>
+</table>
+<div class="std"><b>Standard:</b> one module <code>lib/dates.ts</code> with four functions, used everywhere: <code>date()</code> "10 Dec 2026"; <code>dateShort()</code> "10 Dec" (only where the year is obvious, full date in a tooltip); <code>range()</code> "10 Dec 2026 – 18 Jan 2027" (one year if both are the same); <code>relative()</code> "today", "tomorrow", "in 3 days", "5 days late". Never print ISO strings or "?". A missing date reads "Not set". Replace the native date box with one date-picker component that shows the same format.</div>
+
+<h2 id="s4">4. Status and health colours <span class="pill P1">P1</span></h2>
+<p>The same states are coloured by <b>6 separate copies</b> of a colour map, and two of them disagree.</p>
+<table>
+<tr><th>State</th><th>Most screens</th><th>Different here</th><th>Where</th></tr>
+<tr><td>In progress</td><td><span class="sw" style="background:#2f5a7a"></span>#2f5a7a (blue)</td><td><span class="sw" style="background:#b0843a"></span>#b0843a (amber)</td><td>Plan Gantt, <code>lib/plan.ts:124</code>. In the Gantt, "in progress" looks like a warning.</td></tr>
+<tr><td>Done</td><td><span class="sw" style="background:#3e7a5c"></span>#3e7a5c</td><td><span class="sw" style="background:#16a34a"></span>#16a34a</td><td>Status report, <code>app/(app)/reports/[id]/client.tsx:30</code></td></tr>
+<tr><td>Overdue / Late</td><td><span class="sw" style="background:#a8403c"></span>#a8403c</td><td><span class="sw" style="background:#dc2626"></span>#dc2626</td><td>Status report, same file</td></tr>
+<tr><td>Hierarchy box colours</td><td colspan="2"><code>HierarchyTree.tsx</code> uses 8 muted colours; <code>TreeEditor.tsx</code> uses 7 bright ones (#2f80ed, #f2994a…)</td><td>two hierarchy editors</td></tr>
+</table>
+<p>Copies of the map: <code>lib/dash.ts:48</code>, <code>lib/plan.ts:124</code>, <code>components/insights/parts.tsx:63</code> and <code>:133</code>, <code>HomeDashboard.tsx:24</code>, <code>PortfolioGantt.tsx:10</code>, <code>qa/DeliverablesGantt.tsx:14</code>, <code>delivery/RecordsTab.tsx:282</code>, <code>reports/[id]/client.tsx:30</code>.</p>
+<div class="std"><b>Standard:</b> one file <code>lib/status-colors.ts</code> exporting the state colours as CSS variables (<code>--state-done</code>, <code>--state-active</code>, <code>--state-overdue</code>, <code>--state-planned</code>, <code>--state-blocked</code>), with separate dark-mode steps. Every chart, legend and badge imports from it. Delete the other copies.</div>
+
+<h2 id="s5">5. Status and health words <span class="pill P2">P2</span></h2>
+<table>
+<tr><th>Meaning</th><th>Words in use</th><th>Where</th></tr>
+<tr><td>Project health red</td><td>"Off track" (6), "Late" (5)</td><td>Overview and Home say Off track; Reports table and status report say Late</td></tr>
+<tr><td>Project health amber</td><td>"At risk" (7), "Watch" (effort)</td><td>Effort panel uses On budget / Watch / Over budget for a different thing with the same colours</td></tr>
+<tr><td>Task state</td><td>Overdue, Late, Delayed, "starts 10 d overdue"</td><td>Plan filter says "Delayed only"; lists say "overdue"</td></tr>
+<tr><td>Not started</td><td>Not started, Planned, Upcoming, Idle</td><td>Gantt legend "Not started"; phase list "Planned"; code "upcoming"</td></tr>
+<tr><td>Project status</td><td>"DRAFT" (raw code, capitals) vs "Draft"</td><td>Project header subtitle shows raw <code>{p.status}</code> (<code>projects/[id]/client.tsx:156</code>, also <code>MastersScreen.tsx:217</code>, <code>MappingPanel.tsx:145</code>, <code>CustomerWorkspace.tsx:135</code>)</td></tr>
+<tr><td>Missing value</td><td>"–" (34), "—" (33), "?" (16), "" (blank)</td><td>Plan table, Users, Masters, Projects list</td></tr>
+</table>
+<div class="std"><b>Standard:</b> health = <b>On track / At risk / Off track</b> everywhere (Reports included). Task states = <b>Not started / In progress / Done / Overdue / Blocked</b>. Project status always through <code>STATUS_LABEL</code> ("Draft"). Missing value = "—" in tables, "Not set" in sentences.</div>
+
+<h2 id="s6">6. Text sizes <span class="pill P1">P1</span></h2>
+<p>The theme defines a type scale (<code>text-caption / small / body / h4–h1</code>), but screens use <b>26 different size classes</b>, including <b>247 hard-coded pixel sizes</b>, many below a readable minimum.</p>
+<table>
+<tr><th>Size</th><th class="n">Uses</th><th>Problem</th></tr>
+<tr><td><code>text-[11px]</code></td><td class="n">160</td><td>Below the 12 px minimum for labels</td></tr>
+<tr><td><code>text-[10px]</code></td><td class="n">73</td><td>Too small to read on dark</td></tr>
+<tr><td><code>text-[9px]</code>, <code>[8px]</code>, <code>[10.5px]</code></td><td class="n">8</td><td>Unreadable</td></tr>
+<tr><td><code>text-[12/13/15/16/17/18/28px]</code></td><td class="n">19</td><td>Duplicates of scale steps</td></tr>
+<tr><td><code>text-xs</code> (412) vs <code>text-caption</code> (293)</td><td class="n">705</td><td>Two names for nearly the same step</td></tr>
+<tr><td><code>text-sm</code> (277) vs <code>text-small</code> (657)</td><td class="n">934</td><td>Two names for nearly the same step</td></tr>
+<tr><td><code>text-lg/xl/2xl/3xl/base</code></td><td class="n">49</td><td>Bypass the h1–h4 scale</td></tr>
+</table>
+<p>Worst files: <code>hierarchy/canvas/Panel.tsx</code> (13), <code>dash/parts.tsx</code> (13), <code>hierarchy/TreeEditor.tsx</code> (12), <code>dash/Manage.tsx</code> (11), <code>guide/page.tsx</code> (11), <code>project/Gantt.tsx</code> (10).</p>
+<div class="std"><b>Standard:</b> six steps only: caption 12 px · small 13 px · body 14 px · h4 16 · h3 18 · h2 22 · h1 28. No pixel sizes. A lint rule bans <code>text-[…px]</code>, <code>text-xs/sm/base/lg/xl</code>. Exception: chart axis ticks at 11 px inside SVG.</div>
+
+<h2 id="s7">7. Colours outside the theme <span class="pill P1">P1</span></h2>
+<p>The theme has tokens for every colour, but <b>603</b> classes use Tailwind's raw palette (<code>bg-slate-100</code>, <code>text-blue-900</code>…) and <b>196</b> hex values sit directly in screen files (30 files). These do not change with dark mode and do not follow the teal accent.</p>
+<table>
+<tr><th>File</th><th class="n">Raw palette classes</th><th>Effect</th></tr>
+<tr><td><code>app/(app)/excel-intelligence/[id]/client.tsx</code></td><td class="n">102</td><td>Import review screen looks like a different product; light colours in dark mode</td></tr>
+<tr><td><code>components/project/Gantt.tsx</code></td><td class="n">91</td><td>Gantt bars and grid ignore theme</td></tr>
+<tr><td><code>components/imports/MasterImport.tsx</code></td><td class="n">69</td><td>Masters import</td></tr>
+<tr><td><code>app/(app)/guide/page.tsx</code></td><td class="n">64</td><td>Guide</td></tr>
+<tr><td><code>components/imports/ProjectWorkbook.tsx</code></td><td class="n">39</td><td>Project import</td></tr>
+<tr><td><code>components/builder/widgets.tsx</code></td><td class="n">39</td><td>Dashboard builder</td></tr>
+<tr><td><code>components/insights/parts.tsx</code></td><td class="n">36</td><td>Home dashboard pieces</td></tr>
+<tr><td><code>app/(app)/admin/users/client.tsx</code></td><td class="n">29</td><td>Users</td></tr>
+<tr><td><code>app/(app)/home.tsx</code></td><td class="n">27</td><td>Home for users without project access (blue-950 banner, slate cards: navy, not teal)</td></tr>
+<tr><td><code>app/(app)/master/[entity]/client.tsx</code></td><td class="n">25</td><td>Departments, status words</td></tr>
+</table>
+<p>Also: the old navy <code>--primary</code> (#1f2a44) is still used for headings (<code>text-primary</code>) and some solid fills (<code>bg-primary</code>), so navy and teal both appear as "brand".</p>
+<div class="std"><b>Standard:</b> screens use only theme tokens (<code>bg-surface</code>, <code>text-fg-muted</code>, <code>bg-brand</code>, <code>text-danger</code>…). Hex values live only in <code>styles/tokens.css</code> and <code>lib/status-colors.ts</code>. Headings use <code>text-fg</code>; <code>--primary</code> is retired or set equal to <code>--brand</code>. Lint bans raw palette classes.</div>
+
+<h2 id="s8">8. Buttons and actions <span class="pill P1">P1</span></h2>
+<table>
+<tr><th>Inconsistency</th><th>Measure / example</th></tr>
+<tr><td>Hand-made buttons vs the <code>Button</code> component</td><td>445 raw <code>&lt;button&gt;</code> vs 480 <code>&lt;Button&gt;</code>; raw ones pick their own height (h-7, h-8, h-9, h-10, h-11, h-12 all occur), padding and border width</td></tr>
+<tr><td>Primary action not consistent</td><td>Projects "New project", Users "New user", Customer Hub "New support task", Masters "New customer" are teal; Plan "Add milestone" teal; but project header has none (Share/Edit/More all outline)</td></tr>
+<tr><td>Create verbs</td><td>"New …" (19 labels), "Add …" (17), "Create the project" (1); "Add department" and "Add a department" both exist; "New milestone" and "Add milestone" both exist</td></tr>
+<tr><td>Destructive actions</td><td>Projects list: tiny red trash icon inline; project: Delete in More menu; Users: in row ⋯ menu; Masters: varies</td></tr>
+<tr><td>Export</td><td>"Export" (Plan, Masters), "Excel" (Reports), "Export PowerPoint" + "Print / save as PDF" (Dashboard), "Excel / PDF / PPT / Print" (status report)</td></tr>
+<tr><td>Copy / Edit on cards</td><td>Projects cards show "Copy · Edit · 🗑" as text links; Customer Hub cards show "Hierarchy" as a button</td></tr>
+</table>
+<div class="std"><b>Standard:</b> always <code>&lt;Button&gt;</code> with four variants (primary, secondary, ghost, danger) and three sizes (32/36/40). One primary per view, top right. Create = "New &lt;thing&gt;" for a record, "Add &lt;thing&gt;" for adding into something that exists. Delete only in a ⋯ menu or a detail page, last item, red, always followed by a typed or explicit confirm. One "Export ▾" menu per screen listing the formats it offers.</div>
+
+<h2 id="s9">9. Form controls <span class="pill P2">P2</span></h2>
+<table>
+<tr><th>Control</th><th>Mixed with</th><th>Measure</th><th>Worst place</th></tr>
+<tr><td>Native <code>&lt;select&gt;</code></td><td>Styled <code>&lt;Select&gt;</code>, searchable combobox</td><td class="n">58 vs 139</td><td>Home "Customer" (99 options, no search); Plan Filters; Users row dropdowns</td></tr>
+<tr><td>Native date box</td><td>—</td><td class="n">51</td><td>Shows dd-mm-yyyy while the app shows "10 Dec 2026"</td></tr>
+<tr><td>Segmented controls</td><td>Three looks: teal pill (Home tabs, Group by), raised white (Plan views), underline (project tabs)</td><td></td><td>Home vs Plan vs project tabs</td></tr>
+<tr><td>Search boxes</td><td>Global search + per-page search + per-column filters</td><td></td><td>Customer Hub has both a top search and column filters</td></tr>
+<tr><td>Checkbox styles</td><td>Native checkbox vs custom tick (Plan done circle)</td><td></td><td>Plan Filters "Delayed only"; Projects "Needs review"</td></tr>
+</table>
+<div class="std"><b>Standard:</b> any list over 10 options is a searchable combobox. One date picker. Two segmented styles only: <i>tabs</i> (underline, for page sections) and <i>switch</i> (pill group, for views and filters). Labels above fields, 36 px height everywhere.</div>
+
+<h2 id="s10">10. Confirmations, loading, empty and error states <span class="pill P2">P2</span></h2>
+<table>
+<tr><th>State</th><th>Patterns in use (count)</th><th>Standard</th></tr>
+<tr><td>Confirm</td><td>Browser <code>window.confirm()</code> pop-up (25, in 16 files: Plan, Templates, Hierarchy builders, Timesheet, Support grid, Permission sets…) vs styled dialog (Delete project)</td><td>Always the styled <code>ConfirmDialog</code>; never the browser pop-up</td></tr>
+<tr><td>Loading</td><td><code>&lt;Skeleton&gt;</code> (88), <code>&lt;Loading /&gt;</code> (25), "Loading…" text (19), "Loading..." (1), "Checking…", full-screen loader</td><td>Skeleton shaped like the content; text only inside buttons ("Saving…")</td></tr>
+<tr><td>Empty</td><td><code>&lt;EmptyState&gt;</code> (42), <code>&lt;Empty&gt;</code> (25), ad-hoc dashed boxes (47), plain grey sentence</td><td><code>&lt;EmptyState&gt;</code> with title, one line, one action</td></tr>
+<tr><td>Error</td><td><code>&lt;ErrorBox&gt;</code> (43), <code>&lt;ErrorState&gt;</code> (31), ad-hoc <code>role="alert"</code> paragraphs (56), toasts via <code>toast.error</code> (107) and <code>toast.err</code> (22): two APIs for the same thing</td><td>Page-level: <code>&lt;ErrorState&gt;</code> with Retry. Action-level: <code>toast.error</code>. Remove <code>toast.err</code> and <code>ErrorBox</code></td></tr>
+<tr><td>Success</td><td>Toasts mostly; some screens show inline green text</td><td>Toast for actions, inline only for saved-state indicators</td></tr>
+</table>
+
+<h2 id="s11">11. Shapes: corners, borders, cards <span class="pill P3">P3</span></h2>
+<table>
+<tr><th>Property</th><th>Values in use</th><th>Standard</th></tr>
+<tr><td>Corner radius</td><td><code>rounded-full</code> 316, <code>rounded-ctl</code> 293, <code>rounded-md</code> 184, <code>rounded-card</code> 163, <code>rounded</code> 87, <code>rounded-lg</code> 64, <code>rounded-xl</code> 57, <code>rounded-sm</code> 19, <code>rounded-btn</code> 12, <code>rounded-2xl</code> 11, <code>rounded-pop</code>, <code>rounded-chip</code>: <b>12 radii</b></td><td>3 radii: control 8 px, card 12 px, pill (full) for chips/avatars only</td></tr>
+<tr><td>Border width</td><td>1 px (most), 1.5 px (99), 2 px (17)</td><td>1 px; 2 px only for focus and selected state</td></tr>
+<tr><td>Cards</td><td><code>&lt;Card&gt;</code> (71) vs hand-made <code>rounded-card border</code> (154) with or without <code>shadow-card</code> (64), plus <code>wfx-tile</code></td><td>Always <code>&lt;Card&gt;</code>; no shadow on in-page cards</td></tr>
+<tr><td>Top colour strips</td><td>KPI tiles have a coloured top bar; Customer Hub cards a coloured top border; project page a gradient bar; Reports tiles none</td><td>Pick one: a 3 px top strip only where colour means something (status)</td></tr>
+</table>
+
+<h2 id="s12">12. Naming, page titles and routes <span class="pill P1">P1</span></h2>
+<table>
+<tr><th>Thing</th><th>Sidebar</th><th>Page title</th><th>Breadcrumb</th><th>Address</th></tr>
+<tr><td>Home</td><td>Home</td><td>Home</td><td>Home</td><td><code>/admin/dashboard</code> (also <code>/dashboard</code>, <code>/</code>)</td></tr>
+<tr><td>Import</td><td>Import</td><td>Import from Excel</td><td>Import</td><td><code>/excel-intelligence</code></td></tr>
+<tr><td>Customers (master)</td><td>Masters › Customers</td><td><b>Master management</b></td><td>Masters › Customers</td><td><code>/masters</code></td></tr>
+<tr><td>Departments, status words</td><td>Masters › Departments / Status words</td><td>varies</td><td>—</td><td><code>/master/departments</code> (singular "master")</td></tr>
+<tr><td>Locations</td><td>Locations &amp; calendars</td><td>Locations</td><td></td><td><code>/masters/locations</code> + <code>/masters/calendars</code></td></tr>
+<tr><td>Team templates</td><td>Administration › Hierarchy</td><td>Hierarchy</td><td>Administration › Hierarchy</td><td><code>/admin/hierarchy</code></td></tr>
+<tr><td>Project team</td><td>—</td><td>"Project team (hierarchy)" in More menu</td><td>—</td><td><code>?hier=1</code></td></tr>
+<tr><td>Customer team</td><td>—</td><td>"Hierarchy" button on Hub cards; "New customer hierarchy"</td><td>—</td><td>dialog</td></tr>
+<tr><td>Audit log</td><td>Audit log</td><td><b>Audit Log</b> (capital L)</td><td>Audit log</td><td><code>/admin/audit</code></td></tr>
+<tr><td>A project</td><td>Projects</td><td>"TEGRA-ERP · WFX ERP + MES…"</td><td>Projects › <b>Details</b></td><td><code>/projects/[id]</code></td></tr>
+<tr><td>Customer view of a customer</td><td>Customer Hub</td><td>Customer Hub</td><td>Customer Hub</td><td><code>/customers</code> while master customers are at <code>/masters</code></td></tr>
+</table>
+<p>Other naming drift: "Users and access" (nav) vs "Users" (title); "How it works" (nav) vs "How WFX Flow works" (title); "Drafts to review" vs "Drafts"; "Milestone templates" vs "Templates"; "Notification user" column vs "Responsible".</p>
+<div class="std"><b>Standard:</b> sidebar label = page title = breadcrumb = address, in sentence case. Breadcrumb for a record shows its name, not "Details". Rename the three hierarchies <b>Team templates</b>, <b>Project team</b>, <b>Customer team</b>. Clean addresses (<code>/</code>, <code>/import</code>, <code>/data/departments</code>, <code>/customers/[id]</code>) with the old ones redirecting so links in e-mails keep working.</div>
+
+<h2 id="s13">13. Screen-level inconsistencies</h2>
+<table>
+<tr><th>Screen</th><th>Inconsistency</th><th>Fix</th><th>Priority</th></tr>
+<tr><td>Projects list vs Home</td><td>Same projects, different cards: Home shows health, progress, late items, next milestone, timeline; Projects shows tags, ISO dates, "? to ?", days-to-go-live badge</td><td>One <code>ProjectCard</code> used on both</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Project Overview vs Dashboard</td><td>Two status pages with different tiles, different late numbers, different date controls (Dashboard has "Report date" box, Overview has "as of" badge)</td><td>Merge into one Overview; report date in the Reports tab</td><td><span class="pill P0">P0</span></td></tr>
+<tr><td>Project tabs</td><td>9 tabs, icons on tabs but not on Home tabs; "+ Task" changes into "+ File", "+ Record" per tab</td><td>6 tabs (Overview, Plan, Delivery, Files, Chat, Reports); keep the context "+" but same position</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Users table</td><td>Live dropdowns per row; status stacks three facts; "Choose" buttons; Super Admin row shows plain text where others have dropdowns</td><td>Read-only rows, side-panel edit, bulk bar, one status badge + tooltip</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Customer Hub vs Masters</td><td>Same 99 customers in two places with different cards, search and detail</td><td>One Customers area: list → customer page with tabs</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Home KPI tiles</td><td>Two tiles (weekly updates, management reviews) use "n/a" and a different sub-line pattern from the others</td><td>Same tile anatomy; "No review sent yet" as the sub-line, not "n/a"</td><td><span class="pill P3">P3</span></td></tr>
+<tr><td>Coming up ticker vs Needs you</td><td>Both list upcoming milestones in different styles one above the other</td><td>Fold the ticker into "Needs you" or make it a plain list</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Instruction text</td><td>Customer Hub, Users, Reports, Import, Flex fields, Drafts open with 1–3 sentences of instructions; Plan, Projects don't</td><td>One line max, rest in (i)</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Import review screen</td><td>102 raw colours, light panels in dark mode, own table style</td><td>Rebuild on theme tokens and the standard table</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Drafts to review</td><td>One e-mail box per row (55 rows)</td><td>Bulk paste / CSV</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Data</td><td>"Tegra Tracker (master sheet)" listed as a project everywhere</td><td>Flag as tracker source, hide from lists (needs your decision)</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Empty columns</td><td>Plan shows Responsible, Notification user, Location, Mode columns that are "—" for every row</td><td>Hide empty columns by default</td><td><span class="pill P2">P2</span></td></tr>
+</table>
+
+<h2 id="s14">14. Responsive and accessibility gaps</h2>
+<table>
+<tr><th>Gap</th><th>Where</th><th>Priority</th></tr>
+<tr><td>Wide tables without a sticky first column on tablet; Users needs side-scroll with dropdowns in it</td><td>Users, Plan, Reports</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Masters on tablet shows only the list; the detail is below the fold</td><td>Masters</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Gantt and hierarchy canvas are editable on phones but unusable there</td><td>Plan › Gantt, hierarchy</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Colour-only meaning in Gantt and phase bars (no text or pattern)</td><td>Gantt, phase timeline</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>247 labels at 8–11 px</td><td>see section 6</td><td><span class="pill P1">P1</span></td></tr>
+<tr><td>Coloured text on coloured cards (team names on Hierarchy cards, health words in red/amber on tinted boxes)</td><td>Administration › Hierarchy, Overview health</td><td><span class="pill P3">P3</span></td></tr>
+<tr><td>No screen-reader pass; menus built by hand need roving focus with arrow keys</td><td>More menu, theme menu, tables</td><td><span class="pill P2">P2</span></td></tr>
+<tr><td>Customer Hub takes about 10 s to show 99 customers (skeleton until then)</td><td>Customer Hub</td><td><span class="pill P2">P2</span></td></tr>
+</table>
+
+<h2 id="s15">15. The 10/10 checklist</h2>
+<p>The site is 10/10 when every line below is true. Each is checkable by search or by opening the screen.</p>
+<table>
+<tr><th>#</th><th>Rule</th><th>How to check</th><th>Now</th></tr>
+<tr><td>1</td><td>A project shows one status page, with plan and all-source late figures side by side</td><td>Open any project</td><td class="n">✗</td></tr>
+<tr><td>2</td><td>Every number carries its scope word and an (i)</td><td>Home, Overview, Reports</td><td class="n">✓</td></tr>
+<tr><td>3</td><td>Late and overdue figures show change vs last week</td><td>Home, Overview</td><td class="n">✗</td></tr>
+<tr><td>4</td><td>No date is formatted outside <code>lib/dates.ts</code></td><td>search <code>toLocaleDateString</code> = 0 outside it</td><td class="n">32 files</td></tr>
+<tr><td>5</td><td>No ISO date or "?" on screen</td><td>Projects list, all tables</td><td class="n">✗</td></tr>
+<tr><td>6</td><td>One status colour map</td><td>search <code>done: "#</code> = 1 file</td><td class="n">9 places</td></tr>
+<tr><td>7</td><td>Health words: On track / At risk / Off track only</td><td>search <code>"Late"</code> as a health label = 0</td><td class="n">5</td></tr>
+<tr><td>8</td><td>No pixel font sizes; nothing under 12 px outside charts</td><td>search <code>text-\[\d+px\]</code> = 0</td><td class="n">247</td></tr>
+<tr><td>9</td><td>No raw palette classes or hex in screens</td><td>search = 0</td><td class="n">603 + 196</td></tr>
+<tr><td>10</td><td>Every button is <code>&lt;Button&gt;</code> (icon buttons via <code>IconButton</code>)</td><td>raw <code>&lt;button className=</code> only inside ui/</td><td class="n">445</td></tr>
+<tr><td>11</td><td>No browser <code>confirm()</code></td><td>search = 0</td><td class="n">25</td></tr>
+<tr><td>12</td><td>Lists over 10 options are searchable; one date picker</td><td>search <code>&lt;select</code>, <code>type="date"</code> = 0 in screens</td><td class="n">58 / 51</td></tr>
+<tr><td>13</td><td>One loading, one empty, one error pattern</td><td>search <code>&lt;Loading</code>, <code>&lt;Empty&gt;</code>, <code>ErrorBox</code>, <code>toast.err(</code> = 0</td><td class="n">✗</td></tr>
+<tr><td>14</td><td>3 corner radii, 1 border width, cards via <code>&lt;Card&gt;</code></td><td>search</td><td class="n">12 radii</td></tr>
+<tr><td>15</td><td>Sidebar = title = breadcrumb = address for every page</td><td>walk the sidebar</td><td class="n">7 mismatches</td></tr>
+<tr><td>16</td><td>Max 6 project tabs; 3 hierarchy features renamed</td><td>open a project</td><td class="n">9 tabs</td></tr>
+<tr><td>17</td><td>Users edited in a side panel; no live dropdowns in tables</td><td>Users</td><td class="n">✗</td></tr>
+<tr><td>18</td><td>One customers area</td><td>sidebar</td><td class="n">✗</td></tr>
+<tr><td>19</td><td>Same project card on Home and Projects</td><td>compare</td><td class="n">✗</td></tr>
+<tr><td>20</td><td>Every page usable at 375 / 768 / 1440 px; sticky first column on wide tables</td><td>resize</td><td class="n">partly</td></tr>
+<tr><td>21</td><td>No instruction paragraph longer than one line</td><td>walk pages</td><td class="n">✗</td></tr>
+<tr><td>22</td><td>Screen-reader pass done; menus keyboard-navigable</td><td>NVDA / VoiceOver</td><td class="n">✗</td></tr>
+<tr><td>23</td><td>Every page shows content within 2 s on the dev data</td><td>Customer Hub, Home</td><td class="n">✗</td></tr>
+<tr><td>24</td><td>Lint rules enforce 4, 8, 9, 10, 11 so drift can't come back</td><td>eslint config</td><td class="n">✗</td></tr>
+</table>
+
+<h2 id="s16">16. Fix order and effort</h2>
+<table>
+<tr><th>Step</th><th>Work</th><th>Checklist items</th><th>Effort</th><th>Score after</th></tr>
+<tr><td>1</td><td>Merge Overview + Dashboard; late figures side by side; week-on-week trend</td><td>1, 3</td><td>2–3 days</td><td class="n">7.4</td></tr>
+<tr><td>2</td><td><code>lib/dates.ts</code> + date picker; replace 32 files; Projects list dates</td><td>4, 5, 12 (dates)</td><td>2 days</td><td class="n">7.8</td></tr>
+<tr><td>3</td><td><code>lib/status-colors.ts</code>; health and state words; raw status codes</td><td>6, 7</td><td>1 day</td><td class="n">8.0</td></tr>
+<tr><td>4</td><td>Shared ProjectCard; Users side panel + bulk; 6 project tabs; hierarchy renames</td><td>16, 17, 19</td><td>4–5 days</td><td class="n">8.6</td></tr>
+<tr><td>5</td><td>Type scale and colour tokens sweep (worst 12 files first), radius/border/Card sweep</td><td>8, 9, 14</td><td>4 days</td><td class="n">9.0</td></tr>
+<tr><td>6</td><td>Buttons, ConfirmDialog, comboboxes, one loading/empty/error pattern</td><td>10, 11, 12, 13</td><td>3–4 days</td><td class="n">9.3</td></tr>
+<tr><td>7</td><td>One Customers area; route and title clean-up with redirects; one-line intros</td><td>15, 18, 21</td><td>4–5 days</td><td class="n">9.6</td></tr>
+<tr><td>8</td><td>Responsive pass, screen-reader pass, Customer Hub speed, lint rules</td><td>20, 22, 23, 24</td><td>3 days</td><td class="n">10</td></tr>
+</table>
+<p class="sub">Total: roughly 4–5 weeks of focused front-end work. None of it changes business rules or stored data. The backend only gains a "last week" figure for step 1 and a faster Customer Hub query for step 8.</p>
+</main>
+</body>
+</html>

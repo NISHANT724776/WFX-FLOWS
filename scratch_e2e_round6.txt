@@ -1,0 +1,48 @@
+[WebServer] D:\Project Management Tool\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+[WebServer]   from starlette.testclient import TestClient as TestClient  # noqa
+[WebServer] C:\Users\nishant.s\AppData\Local\Programs\Python\Python314\Lib\contextlib.py:148: SAWarning: Skipped unsupported reflection of expression-based index uq_customers_email_lower
+[WebServer]   next(self.gen)
+[WebServer] C:\Users\nishant.s\AppData\Local\Programs\Python\Python314\Lib\contextlib.py:148: SAWarning: Skipped unsupported reflection of expression-based index uq_users_email_lower
+[WebServer]   next(self.gen)
+[WebServer] MAIL (development, not sent) to=nishant@wfx.test subject=Task assigned to you: Prepare the sign-off pack
+[WebServer] Gaurav assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Prepare the sign-off pack
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/db960695-09d1-41b7-b9ed-bde8cefa6488?tab=Plan&task=dda6b983-cc78-4c1a-bb90-cc6ad17578c1
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=You will be notified about: Prepare the sign-off pack
+[WebServer] Gaurav added you as a notification user for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Prepare the sign-off pack
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/db960695-09d1-41b7-b9ed-bde8cefa6488?tab=Plan&task=dda6b983-cc78-4c1a-bb90-cc6ad17578c1
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Task assigned to you: Collect the figures
+[WebServer] Nishant assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Collect the figures
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/db960695-09d1-41b7-b9ed-bde8cefa6488?tab=Plan&task=cee3ff91-0887-47d8-a78f-d5093aaf4511
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Task assigned to you: Review the totals
+[WebServer] Nishant assigned you as responsible for this task.
+[WebServer] Project: E2E Project
+[WebServer] Task: Review the totals
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/db960695-09d1-41b7-b9ed-bde8cefa6488?tab=Plan&task=9f506fa7-11cf-4c6a-bef6-d0dda88c146e
+[WebServer] INFO:     Started server process [40204]
+[WebServer] INFO:     Waiting for application startup.
+[WebServer] INFO:     Application startup complete.
+[WebServer] INFO:     Uvicorn running on http://127.0.0.1:8100 (Press CTRL+C to quit)
+
+Running 1 test using 1 worker
+
+[WebServer] MAIL (development, not sent) to=vaibhav@wfx.test subject=Gaurav finished: a detail item
+[WebServer] Detail item under 'Prepare the sign-off pack' (E2E-1) is now Done.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/db960695-09d1-41b7-b9ed-bde8cefa6488?tab=Plan&task=dda6b983-cc78-4c1a-bb90-cc6ad17578c1
+[WebServer] MAIL (development, not sent) to=nishant@wfx.test subject=Gaurav finished: a detail item
+[WebServer] Detail item under 'Prepare the sign-off pack' (E2E-1) is now Done.
+[WebServer] 
+[WebServer] Open: http://localhost:3100/projects/db960695-09d1-41b7-b9ed-bde8cefa6488?tab=Plan&task=dda6b983-cc78-4c1a-bb90-cc6ad17578c1
+  ok 1 e2e\three-people.spec.ts:253:1 › every detail line has a tick: it counts as done, and can be reopened (11.5s)
+
+  1 passed (1.4m)
